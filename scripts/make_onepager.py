@@ -63,9 +63,9 @@ CONTENT_W = 1.0 - 2 * MARGIN_X
 #: Read from ``make_figures.py`` so the post and the repository read as one
 #: artefact: candidates carry weight, baselines are context, and the reference
 #: baseline keeps one colour across every figure in the project.
-CANDIDATE_COLOURS = {"M1": "#1f77b4", "M2": "#d62728"}
-BASELINE_COLOUR = "#8c8c8c"
-REFERENCE_COLOUR = "#2ca02c"
+CANDIDATE_COLOURS = {"M1": "#1f3a5f", "M2": "#1f3a5f"}
+BASELINE_COLOUR = "#9aa0a6"
+REFERENCE_COLOUR = "#111111"
 INK = "#101010"
 MUTED = "#616161"
 RULE = "#d5d5d5"
@@ -79,8 +79,7 @@ FONT = "DejaVu Sans"
 FIXED_PUBLIC_PHRASING = "pre-registered, mechanically evaluated, non-confirmatory"
 
 EYEBROW = (
-    "PRE-REGISTERED, MECHANICALLY EVALUATED, NON-CONFIRMATORY"
-    "    |    NET OF 10 bps ONE-WAY COSTS"
+    "PRE-REGISTERED, MECHANICALLY EVALUATED, NON-CONFIRMATORY    |    NET OF 10 bps ONE-WAY COSTS"
 )
 #: The project's name and its subject. ``TITLE`` is the *display* title, and it is
 #: the flagship essay's title -- ``essays/README.md`` lists this page under it -- so
@@ -104,10 +103,7 @@ PROJECT_SUBJECT = "7 ways to spread money across 18 US ETFs, 168 out-of-sample m
 MASTHEAD = f"{PROJECT_NAME}  \u00b7  {PROJECT_SUBJECT}"
 
 TITLE = ("I tried to break my own result", "before I published it.")
-DECK = (
-    "Four defences against fooling yourself, one that failed, "
-    "and a null I can stand behind."
-)
+DECK = "Four defences against fooling yourself, one that failed, and a null I can stand behind."
 
 SECTION_DEFENCES = "THE FOUR DEFENCES, AND THE ONE THAT FAILED"
 FAILURE_LABEL = "THE DEFENCE THAT FAILED"
@@ -282,6 +278,7 @@ def _reproduction_block() -> tuple[str, str]:
 # Drawing
 # --------------------------------------------------------------------------- #
 
+
 def _line_height(points: float, lines: int = 1, spacing: float = 1.42) -> float:
     """Height of ``lines`` of text in figure fraction, for the flow cursor."""
     return points * spacing * lines / (72.0 * PAGE_INCHES[1])
@@ -328,8 +325,7 @@ class _Flow:
         )
         self.y += _line_height(size, lines) + gap_after
 
-    def rule(self, *, gap_before: float = 0.0, gap_after: float = 0.0,
-             colour: str = RULE) -> None:
+    def rule(self, *, gap_before: float = 0.0, gap_after: float = 0.0, colour: str = RULE) -> None:
         self.y += gap_before
         self.fig.add_artist(
             Rectangle(
@@ -370,26 +366,48 @@ class _Flow:
         # alone draws the panel *upward*, over the block above it.
         bottom = 1.0 - top - height
         self.fig.add_artist(
-            Rectangle((MARGIN_X, bottom), CONTENT_W, height,
-                      facecolor=ALERT_WASH, edgecolor="none",
-                      transform=self.fig.transFigure)
+            Rectangle(
+                (MARGIN_X, bottom),
+                CONTENT_W,
+                height,
+                facecolor=ALERT_WASH,
+                edgecolor="none",
+                transform=self.fig.transFigure,
+            )
         )
         self.fig.add_artist(
-            Rectangle((MARGIN_X, bottom), 0.0055, height,
-                      facecolor=ALERT, edgecolor="none",
-                      transform=self.fig.transFigure)
+            Rectangle(
+                (MARGIN_X, bottom),
+                0.0055,
+                height,
+                facecolor=ALERT,
+                edgecolor="none",
+                transform=self.fig.transFigure,
+            )
         )
         self.y += pad_top
         self.fig.text(
-            MARGIN_X + pad_x, 1.0 - self.y, label,
-            fontsize=label_size, color=ALERT, fontweight="bold",
-            fontfamily=FONT, va="top", ha="left",
+            MARGIN_X + pad_x,
+            1.0 - self.y,
+            label,
+            fontsize=label_size,
+            color=ALERT,
+            fontweight="bold",
+            fontfamily=FONT,
+            va="top",
+            ha="left",
         )
         self.y += _line_height(label_size, 1) + 0.006
         self.fig.text(
-            MARGIN_X + pad_x, 1.0 - self.y, wrapped,
-            fontsize=body_size, color=INK, fontfamily=FONT,
-            va="top", ha="left", linespacing=1.42,
+            MARGIN_X + pad_x,
+            1.0 - self.y,
+            wrapped,
+            fontsize=body_size,
+            color=INK,
+            fontfamily=FONT,
+            va="top",
+            ha="left",
+            linespacing=1.42,
         )
         self.y = top + height + 0.010
 
@@ -416,10 +434,24 @@ def _draw_interval_plot(fig, data: dict, rect: list[float], annotate_y: float = 
         else:
             colour = BASELINE_COLOUR
             linewidth = 1.6
-        ax.plot([row["low"], row["high"]], [index, index], color=colour,
-                linewidth=linewidth, solid_capstyle="round", zorder=2)
-        ax.plot([row["point"]], [index], marker="o", markersize=5.0, color=colour,
-                markeredgecolor="white", markeredgewidth=0.8, zorder=3)
+        ax.plot(
+            [row["low"], row["high"]],
+            [index, index],
+            color=colour,
+            linewidth=linewidth,
+            solid_capstyle="round",
+            zorder=2,
+        )
+        ax.plot(
+            [row["point"]],
+            [index],
+            marker="D" if method == best else "o",
+            markersize=4.6 if method == best else 5.0,
+            markerfacecolor="white" if method == best else colour,
+            markeredgecolor=colour,
+            markeredgewidth=0.9,
+            zorder=3,
+        )
 
     reference = next(row["point"] for row in rows if row["method"] == best)
     gap_bar = data["thresholds"]["gap"]
@@ -430,18 +462,23 @@ def _draw_interval_plot(fig, data: dict, rect: list[float], annotate_y: float = 
     # set of outcomes that fail the gate. Shading it costs one patch and no new
     # number -- the bar is read from ``decisions.csv``, like everything else here.
     ax.axvspan(
-        reference, reference + gap_bar,
-        facecolor=REFERENCE_COLOUR, alpha=0.13,
-        edgecolor=REFERENCE_COLOUR, linewidth=0.8, linestyle=(0, (3, 3)),
+        reference,
+        reference + gap_bar,
+        facecolor=REFERENCE_COLOUR,
+        alpha=0.13,
+        edgecolor=REFERENCE_COLOUR,
+        linewidth=0.8,
+        linestyle=(0, (3, 3)),
         zorder=0.5,
     )
-    ax.axvline(reference, color=REFERENCE_COLOUR, linewidth=1.0,
-               linestyle=(0, (4, 3)), zorder=1)
+    ax.axvline(reference, color=REFERENCE_COLOUR, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
 
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels(
         [row["method"] for row in rows],
-        fontsize=8.6, fontfamily=FONT, color=INK,
+        fontsize=8.6,
+        fontfamily=FONT,
+        color=INK,
     )
     ax.set_ylim(len(rows) - 0.5, -0.5)
     ax.set_xlim(-0.30, 1.78)
@@ -455,24 +492,44 @@ def _draw_interval_plot(fig, data: dict, rect: list[float], annotate_y: float = 
     ax.set_xlabel(
         f"net excess Sharpe at the {data['headline_bps']} bps headline cost"
         f"    |    {SAMPLE_DESCRIPTION}",
-        fontsize=8.0, color=MUTED, fontfamily=FONT, labelpad=4,
+        fontsize=8.0,
+        color=MUTED,
+        fontfamily=FONT,
+        labelpad=4,
     )
     ax.annotate(
         f"{best}  (best baseline)",
-        xy=(reference, annotate_y), xytext=(reference - 0.02, annotate_y),
-        fontsize=8.0, color=REFERENCE_COLOUR, fontweight="bold",
-        fontfamily=FONT, va="center", ha="right", annotation_clip=False,
+        xy=(reference, annotate_y),
+        xytext=(reference - 0.02, annotate_y),
+        fontsize=8.0,
+        color=REFERENCE_COLOUR,
+        fontweight="bold",
+        fontfamily=FONT,
+        va="center",
+        ha="right",
+        annotation_clip=False,
     )
     ax.annotate(
         f"\u00a76.2 requires a {gap_bar:.2f} gap over {best}",
-        xy=(reference + gap_bar, annotate_y), xytext=(reference + gap_bar + 0.02, annotate_y),
-        fontsize=8.0, color=MUTED, fontfamily=FONT,
-        va="center", ha="left", annotation_clip=False,
+        xy=(reference + gap_bar, annotate_y),
+        xytext=(reference + gap_bar + 0.02, annotate_y),
+        fontsize=8.0,
+        color=MUTED,
+        fontfamily=FONT,
+        va="center",
+        ha="left",
+        annotation_clip=False,
     )
     for index, row in enumerate(rows):
         ax.text(
-            1.72, index, f"{row['point']:.4f}",
-            fontsize=8.2, color=MUTED, fontfamily=FONT, va="center", ha="right",
+            1.72,
+            index,
+            f"{row['point']:.4f}",
+            fontsize=8.2,
+            color=MUTED,
+            fontfamily=FONT,
+            va="center",
+            ha="right",
         )
 
 
@@ -509,9 +566,7 @@ def layout_page(data: dict):
     flow.text(SECTION_EVIDENCE, size=7.6, colour=MUTED, weight="bold", gap_after=0.008)
     plot_height = 0.152
     plot_top = flow.y + 0.012
-    _draw_interval_plot(
-        fig, data, [MARGIN_X, 1.0 - plot_top - plot_height, CONTENT_W, plot_height]
-    )
+    _draw_interval_plot(fig, data, [MARGIN_X, 1.0 - plot_top - plot_height, CONTENT_W, plot_height])
     # The axis label sits *below* the axes rather than inside the reserve, so the
     # gap has to include its height: 0.042 clears it, 0.026 drew the disclosure on
     # top of it.
@@ -576,10 +631,18 @@ def draw(data: dict, out_base: Path) -> tuple[list[Path], float]:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=REPO_ROOT / "essays" / "one-pager",
-                        help="output basename; .pdf and .png are written")
-    parser.add_argument("--published", type=Path, default=PUBLISHED_DIR,
-                        help="directory holding the published tables")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=REPO_ROOT / "essays" / "one-pager",
+        help="output basename; .pdf and .png are written",
+    )
+    parser.add_argument(
+        "--published",
+        type=Path,
+        default=PUBLISHED_DIR,
+        help="directory holding the published tables",
+    )
     return parser.parse_args(argv)
 
 

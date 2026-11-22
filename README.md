@@ -119,6 +119,8 @@ python scripts/make_cards.py --out essays/one-pager
 python scripts/build_paper.py
 ```
 
+On the audit machine the full suite takes about **11 minutes**; the synthetic end-to-end demo, the bootstrap report, and the card/carousel/paper render tests dominate. A timeout below 15 minutes can look like a hang; it is not.
+
 `run_synthetic_demo.py` is an **end-to-end demonstration, not a reproduction**: it builds a deterministic five-asset panel with a split and dividends, runs all seven methods through the real harness and report builder, and writes a run directory. It is what a fresh clone can exercise without the restricted data.
 
 **Exact reproduction is not offered.** The tables were computed from a frozen snapshot of Yahoo Finance prices and FRED `DGS1MO`. The upstream terms do not permit redistribution: Yahoo restricts automated collection and grants no redistribution right, and FRED prohibits archiving FRED content or providing it to third parties. The snapshot archives and checksums were **removed** from the `v1.0.0` and `v1.1` releases on 2026-11-06. [`docs/data_licenses.md`](docs/data_licenses.md) records each file, its terms, and the decision; [`docs/open_source_and_license_policy.md`](docs/open_source_and_license_policy.md) v1.2 is the policy.

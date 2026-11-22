@@ -1845,6 +1845,8 @@ A decision rule moves onto a continuous quantity → the exact half no longer co
 **Pre-mortem:**
 Three ways this fails later. **(a)** A future `decisions.csv` gains a numeric field that *is* a decision — a probability threshold, say — and it is compared within a tolerance because nobody classified it. Detectable by asking of each new column "would I act differently if this moved by `1e-12`?" rather than "is it a number?"; the dtype test catches only the boolean case, and this is the residual the revisit trigger names. **(b)** `decisions.csv` and `outcomes.csv` come from different runs and each agrees with its own check — detectable because the verifier recomputes both inside one `build_report` call, so such a mismatch would have to be manufactured by hand. **(c)** The verdict becomes quotable without its exploratory label — detectable by reading `README.md` and `docs/published-run/README.md`, both of which state the label where the verdict is first met.
 
+**Correction (2026-11-13):** The concentration gate is **40%**, not 50%. The 51.3% figure is `M2`'s largest fold share against the 40% gate; the verdict is unchanged. The historical expected-value assessment above used the wrong threshold; this note preserves the record and corrects the reading.
+
 ---
 
 ### DEC-20261106-042

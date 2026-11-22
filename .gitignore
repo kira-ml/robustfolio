@@ -38,3 +38,6 @@ paper/generated/
 # Local AI-agent prompt file: personal working instructions, not part of the
 # repository. Never committed.
 AGENTS.md
+
+# Tooling cache
+.serena/
