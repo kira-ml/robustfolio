@@ -21,6 +21,20 @@ def _clean(values) -> pd.Series:
     return pd.Series(values).dropna().astype(float)
 
 
+def _require_simple_returns(r: pd.Series) -> None:
+    """Refuse values at or below -100%: they are log returns or bad data.
+
+    Compounding a return of -1.5 produces a negative wealth index; the
+    peak-to-trough ratio then reports *less* risk for a larger loss, which is
+    the worst possible failure mode for a risk metric.
+    """
+    if (r <= -1.0).any():
+        raise ValueError(
+            "returns at or below -1.0 are not simple returns; refusing to compute "
+            "compounded risk metrics"
+        )
+
+
 def per_period_sharpe(excess) -> float:
     """Mean over standard deviation of a per-period excess-return series."""
     r = _clean(excess)
@@ -32,10 +46,16 @@ def per_period_sharpe(excess) -> float:
     return float(r.mean() / sd)
 
 
-def annualized_sharpe(excess) -> float:
-    """Per-period Sharpe scaled by ``sqrt(PERIODS_PER_YEAR)``."""
+def annualized_sharpe(excess, periods_per_year: int = PERIODS_PER_YEAR) -> float:
+    """Per-period Sharpe scaled by ``sqrt(periods_per_year)``.
+
+    ``periods_per_year`` is explicit because assuming 12 silently understates a
+    daily series by a factor of 4.58.
+    """
+    if periods_per_year <= 0:
+        raise ValueError(f"periods_per_year must be positive, got {periods_per_year!r}")
     sr = per_period_sharpe(excess)
-    return float(sr * math.sqrt(PERIODS_PER_YEAR)) if np.isfinite(sr) else float("nan")
+    return float(sr * math.sqrt(periods_per_year)) if np.isfinite(sr) else float("nan")
 
 
 def skew_kurt(returns) -> tuple[float, float]:
@@ -47,10 +67,15 @@ def skew_kurt(returns) -> tuple[float, float]:
 
 
 def max_drawdown(returns) -> float:
-    """Worst peak-to-trough loss of the compounded series (negative or zero)."""
+    """Worst peak-to-trough loss of the compounded series (negative or zero).
+
+    Raises if any return is at or below -100%, because the compounded wealth
+    index would be non-positive and the drawdown would be meaningless.
+    """
     r = _clean(returns)
     if r.empty:
         return float("nan")
+    _require_simple_returns(r)
     wealth = (1.0 + r).cumprod()
     peak = wealth.cummax()
     return float((wealth / peak - 1.0).min())
@@ -61,6 +86,7 @@ def cvar(returns, level: float = 0.05) -> float:
     r = _clean(returns)
     if r.empty:
         return float("nan")
+    _require_simple_returns(r)
     if not 0.0 < level < 1.0:
         raise ValueError(f"level must be in (0, 1), got {level!r}")
     threshold = float(r.quantile(level))

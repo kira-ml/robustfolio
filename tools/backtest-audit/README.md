@@ -45,8 +45,11 @@ Or from the command line:
 
 ```bash
 backtest-audit --csv monthly_excess_returns.csv --column excess \
-  --benchmark 0.79 --family-size 7
+  --benchmark 0.79 --family-size 7 \
+  --trial-sharpes 0.08,0.05,0.03,0.11,0.02,0.06,0.04
 ```
+
+`--periods-per-year` defaults to 12 (monthly); pass 252 for daily data.
 
 ## What it does not do
 

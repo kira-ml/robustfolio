@@ -4,24 +4,25 @@ This is the cross-check neither paper had: the toolkit consumes the committed
 return series and must reproduce the published annualized Sharpe ratios. If it
 does not, the disagreement is a finding about the paper, not about the tool.
 
+The comparison calls :func:`backtest_audit.annualized_sharpe`, not a local
+formula. An earlier version recomputed Sharpe in pandas, which meant the
+example could pass while the library was broken; the red team caught it.
+
 Run from the robustfolio checkout:
 
     PYTHONPATH=tools/backtest-audit/src python tools/backtest-audit/examples/audit_papers.py
-
-Defaults assume the sibling layout ``quant-finance-ml/{robustfolio,epistemic-dro}``.
 """
 
 from __future__ import annotations
 
 import argparse
-import math
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from backtest_audit import audit_returns
+from backtest_audit import annualized_sharpe, audit_returns
 
 # Published annualized net excess Sharpe, from each paper's results table.
 ROBUSTFOLIO_PUBLISHED = {
@@ -42,26 +43,30 @@ EPISTEMIC_PUBLISHED = {
 }
 
 TOLERANCE = 1e-3
+PERIODS_PER_YEAR = 12
 
 
-def annualized_sharpe_table(frame: pd.DataFrame) -> pd.Series:
-    return frame.mean() / frame.std(ddof=1) * math.sqrt(12)
+def sharpe_table(frame: pd.DataFrame) -> pd.Series:
+    """Annualized Sharpe per column, computed by the library under test."""
+    return pd.Series(
+        {column: annualized_sharpe(frame[column], PERIODS_PER_YEAR) for column in frame.columns}
+    )
 
 
-def compare(
-    name: str, computed: pd.Series, published: dict[str, float]
-) -> list[tuple[str, float, float, float]]:
-    rows = []
-    for key, expected in published.items():
-        actual = float(computed[key])
-        rows.append((key, actual, expected, actual - expected))
+def compare(name: str, computed: pd.Series, published: dict[str, float]) -> list[float]:
     print(f"\n{name}: computed vs published")
     print(f"{'series':<18}{'computed':>10}{'published':>11}{'delta':>10}")
-    for key, actual, expected, delta in rows:
+    deltas = []
+    for key, expected in published.items():
+        actual = float(computed[key])
+        delta = actual - expected
+        deltas.append(delta)
         print(f"{key:<18}{actual:>10.4f}{expected:>11.4f}{delta:>10.5f}")
-    worst = max(abs(delta) for _, _, _, delta in rows)
-    print(f"max |delta| = {worst:.6f}  (tolerance {TOLERANCE})")
-    return rows
+    if not all(np.isfinite(deltas)):
+        print(f"non-finite delta in {name}: a series is missing or degenerate", file=sys.stderr)
+    else:
+        print(f"max |delta| = {max(abs(d) for d in deltas):.6f}  (tolerance {TOLERANCE})")
+    return deltas
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -76,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    rf_path = args.robustfolio / "results" / "eval-run" / "net_excess_returns.csv"
+    rf_path = args.robustfolio / "docs" / "published-run" / "net_excess_returns.csv"
     ed_returns_path = args.epistemic / "paper" / "published-results" / "dro_experiment_returns.csv"
     ed_rf_path = args.epistemic / "data" / "raw" / "risk_free.parquet"
 
@@ -87,8 +92,8 @@ def main(argv: list[str] | None = None) -> int:
 
     # --- Robustfolio: the series is already net excess ---------------------- #
     rf = pd.read_csv(rf_path, index_col=0, parse_dates=True)
-    rf_table = annualized_sharpe_table(rf)
-    compare("Robustfolio", rf_table, ROBUSTFOLIO_PUBLISHED)
+    rf_table = sharpe_table(rf)
+    deltas = compare("Robustfolio", rf_table, ROBUSTFOLIO_PUBLISHED)
 
     # --- Epistemic DRO: net return minus the risk-free rate ----------------- #
     ed = pd.read_csv(ed_returns_path, parse_dates=["date"])
@@ -101,8 +106,8 @@ def main(argv: list[str] | None = None) -> int:
     merged["excess"] = merged["net_return"] - merged["rf"]
     wide = merged.pivot(index="date", columns="strategy", values="excess")
     wide_total = merged.pivot(index="date", columns="strategy", values="net_return")
-    ed_table = annualized_sharpe_table(wide)
-    compare("Epistemic DRO", ed_table, EPISTEMIC_PUBLISHED)
+    ed_table = sharpe_table(wide)
+    deltas += compare("Epistemic DRO", ed_table, EPISTEMIC_PUBLISHED)
 
     # --- Full audit reports for the two leading treatments ------------------ #
     print("\nAudit: Robustfolio M2 vs B3 (benchmark SR 0.7896)")
@@ -121,16 +126,9 @@ def main(argv: list[str] | None = None) -> int:
         ).report()
     )
 
-    worst = max(
-        abs(a - e)
-        for table, published in (
-            (rf_table, ROBUSTFOLIO_PUBLISHED),
-            (ed_table, EPISTEMIC_PUBLISHED),
-        )
-        for key, e in published.items()
-        for a in [float(table[key])]
-    )
-    return 0 if worst <= TOLERANCE else 1
+    if not all(np.isfinite(deltas)):
+        return 1
+    return 0 if max(abs(d) for d in deltas) <= TOLERANCE else 1
 
 
 if __name__ == "__main__":

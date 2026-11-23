@@ -35,6 +35,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="comma-separated per-period Sharpes of the family, required when family-size > 1",
     )
+    parser.add_argument(
+        "--periods-per-year",
+        type=int,
+        default=12,
+        help="12 for monthly data, 252 for daily (default 12)",
+    )
     return parser
 
 
@@ -48,13 +54,23 @@ def main(argv: list[str] | None = None) -> int:
     trials = None
     if args.trial_sharpes:
         trials = [float(x) for x in args.trial_sharpes.split(",") if x.strip()]
+        if args.family_size == 1:
+            print(
+                "warning: --trial-sharpes is ignored when --family-size is 1",
+                file=sys.stderr,
+            )
 
-    result = audit_returns(
-        frame[args.column],
-        benchmark_sr=args.benchmark,
-        family_size=args.family_size,
-        trial_sharpes_per_period=trials,
-    )
+    try:
+        result = audit_returns(
+            frame[args.column],
+            benchmark_sr=args.benchmark,
+            family_size=args.family_size,
+            trial_sharpes_per_period=trials,
+            periods_per_year=args.periods_per_year,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     print(result.report())
     return 0
 

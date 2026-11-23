@@ -52,6 +52,7 @@ def audit_returns(
     benchmark_sr: float = 0.0,
     family_size: int = 1,
     trial_sharpes_per_period=None,
+    periods_per_year: int = PERIODS_PER_YEAR,
 ) -> AuditResult:
     """Summarise a per-period excess-return series for audit.
 
@@ -63,23 +64,34 @@ def audit_returns(
     subtracting the risk-free rate. Pass the total-return series for portfolio
     tail metrics; leave it ``None`` and the report labels the tail metrics as
     computed on the excess series, which is a different object.
-    """
-    series = pd.Series(excess_returns).dropna().astype(float)
-    if series.empty:
-        raise ValueError("excess_returns is empty after dropping missing values")
 
+    ``periods_per_year`` must match the data (12 monthly, 252 daily). It is
+    explicit rather than inferred, and it is never silently assumed.
+    """
+    if periods_per_year <= 0:
+        raise ValueError(f"periods_per_year must be positive, got {periods_per_year!r}")
+
+    excess = pd.Series(excess_returns).astype(float)
     if total_returns is None:
+        series = excess.dropna()
         tail = series
         tail_basis = "excess series"
     else:
-        tail = pd.Series(total_returns).dropna().astype(float)
-        if len(tail) != len(series):
+        total = pd.Series(total_returns).astype(float)
+        if not excess.index.equals(total.index):
             raise ValueError(
-                f"total_returns has {len(tail)} rows but excess_returns has {len(series)}"
+                "excess_returns and total_returns must share the same index; "
+                "length equality is not alignment"
             )
+        mask = excess.notna() & total.notna()
+        series = excess[mask]
+        tail = total[mask]
         tail_basis = "total series"
 
-    benchmark_pp = float(benchmark_sr) / math.sqrt(PERIODS_PER_YEAR)
+    if series.empty:
+        raise ValueError("excess_returns is empty after dropping missing values")
+
+    benchmark_pp = float(benchmark_sr) / math.sqrt(periods_per_year)
     deflated = dsr(
         series,
         family_size=family_size,
@@ -88,7 +100,7 @@ def audit_returns(
 
     return AuditResult(
         n=int(len(series)),
-        annualized_sharpe=annualized_sharpe(series),
+        annualized_sharpe=annualized_sharpe(series, periods_per_year=periods_per_year),
         max_drawdown=max_drawdown(tail),
         cvar_95=cvar(tail, 0.05),
         psr_vs_benchmark=psr(series, benchmark_pp),

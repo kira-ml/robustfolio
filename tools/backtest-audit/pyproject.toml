@@ -26,6 +26,9 @@ dev = ["pytest>=8.0"]
 [project.scripts]
 backtest-audit = "backtest_audit.cli:main"
 
+[tool.setuptools]
+package-dir = { "" = "src" }
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
