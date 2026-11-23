@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 
 from .audit import audit_returns
+from .report import render_markdown
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +42,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=12,
         help="12 for monthly data, 252 for daily (default 12)",
     )
+    parser.add_argument(
+        "--markdown",
+        type=Path,
+        default=None,
+        help="also write the audit as a Markdown memo at this path",
+    )
     return parser
 
 
@@ -72,6 +79,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(result.report())
+    if args.markdown:
+        args.markdown.parent.mkdir(parents=True, exist_ok=True)
+        args.markdown.write_text(
+            render_markdown(
+                result,
+                title=f"Backtest audit: {args.csv.name}",
+                notes=f"Source: `{args.csv}`, column `{args.column}`.",
+            ),
+            encoding="utf-8",
+        )
+        print(f"wrote {args.markdown}")
     return 0
 
 

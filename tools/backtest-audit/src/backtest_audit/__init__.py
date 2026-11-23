@@ -17,6 +17,7 @@ from .metrics import (
     psr,
     skew_kurt,
 )
+from .report import render_markdown
 
 __all__ = [
     "AuditResult",
@@ -30,6 +31,7 @@ __all__ = [
     "max_drawdown",
     "per_period_sharpe",
     "psr",
+    "render_markdown",
     "skew_kurt",
     "stationary_bootstrap_indices",
 ]

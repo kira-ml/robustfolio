@@ -92,3 +92,29 @@ def test_cli_reports_a_clean_error_for_a_missing_trial_set(tmp_path) -> None:
     csv.write_text("excess\n0.01\n-0.02\n0.03\n", encoding="utf-8")
     code = cli_main(["--csv", str(csv), "--column", "excess", "--family-size", "3"])
     assert code == 2
+
+
+def test_markdown_memo_states_both_gates() -> None:
+    from backtest_audit import render_markdown
+
+    returns = pd.Series(
+        [0.01, -0.02, 0.03, 0.005, -0.01, 0.02, 0.015, -0.005, 0.01, 0.004, -0.008, 0.012]
+    )
+    text = render_markdown(audit_returns(returns, benchmark_sr=0.5), title="Test memo")
+    assert text.startswith("# Test memo")
+    assert "PSR gate" in text
+    assert "DSR gate" in text
+    assert "Annualized Sharpe" in text
+
+
+def test_cli_writes_a_markdown_memo(tmp_path) -> None:
+    csv = tmp_path / "returns.csv"
+    csv.write_text(
+        "excess\n0.01\n-0.02\n0.03\n0.005\n-0.01\n0.02\n0.015\n-0.005\n0.01\n0.004\n-0.008\n0.012\n",
+        encoding="utf-8",
+    )
+    memo = tmp_path / "memo.md"
+    code = cli_main(["--csv", str(csv), "--column", "excess", "--markdown", str(memo)])
+    assert code == 0
+    assert memo.exists()
+    assert "Annualized Sharpe" in memo.read_text(encoding="utf-8")

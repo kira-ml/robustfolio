@@ -51,6 +51,22 @@ backtest-audit --csv monthly_excess_returns.csv --column excess \
 
 `--periods-per-year` defaults to 12 (monthly); pass 252 for daily data.
 
+To write a Markdown memo instead of just printing:
+
+```bash
+backtest-audit --csv monthly_excess_returns.csv --column excess \
+  --benchmark 0.79 --markdown memo.md
+```
+
+## Templates
+
+The package ships the discipline, not only the statistics:
+
+- `templates/preregistration.md` — claim, universe, metric, gate, falsifier,
+  scoring date. Fill it before the run.
+- `templates/claim_ledger.md` — every public number with a status: measured,
+  pre-specified, decision, post-hoc, or not claimed.
+
 ## What it does not do
 
 - It does not tell you whether a strategy will work.
@@ -67,3 +83,8 @@ backtest-audit --csv monthly_excess_returns.csv --column excess \
   maximum of one draw from a mean-zero distribution is zero.
 - The bootstrap is seeded. Two calls with the same length share their block
   structure, which is deliberate: common random numbers across comparisons.
+- **Deflation is conservative.** At `family_size > 1` the test is hard to pass
+  in small samples: in simulation it produced no false positives in 300 null
+  replications, and reached 75% power only for a strategy near 1.0 annualized
+  Sharpe with 240 monthly observations. That is a property of the procedure,
+  disclosed here so nobody mistakes a failure to reject for evidence of absence.
