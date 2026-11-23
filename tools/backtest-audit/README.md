@@ -60,12 +60,13 @@ backtest-audit --csv monthly_excess_returns.csv --column excess \
 
 ## Templates
 
-The package ships the discipline, not only the statistics:
+The package ships the discipline, not only the statistics. Both live inside the
+package at `backtest_audit/templates/` and are included in the distribution:
 
-- `templates/preregistration.md` — claim, universe, metric, gate, falsifier,
-  scoring date. Fill it before the run.
-- `templates/claim_ledger.md` — every public number with a status: measured,
-  pre-specified, decision, post-hoc, or not claimed.
+- `preregistration.md` — claim, universe, metric, gate, falsifier, scoring date.
+  Fill it before the run; record the code hash afterwards in a separate run log.
+- `claim_ledger.md` — every public number with a status: measured, pre-specified,
+  decision, post-hoc, inconclusive, unverifiable, or not claimed.
 
 ## What it does not do
 
@@ -83,8 +84,13 @@ The package ships the discipline, not only the statistics:
   maximum of one draw from a mean-zero distribution is zero.
 - The bootstrap is seeded. Two calls with the same length share their block
   structure, which is deliberate: common random numbers across comparisons.
-- **Deflation is conservative.** At `family_size > 1` the test is hard to pass
-  in small samples: in simulation it produced no false positives in 300 null
-  replications, and reached 75% power only for a strategy near 1.0 annualized
-  Sharpe with 240 monthly observations. That is a property of the procedure,
-  disclosed here so nobody mistakes a failure to reject for evidence of absence.
+- **Deflation is conservative, and correlation shrinks the margin.** At
+  `family_size > 1` the test is hard to pass in small samples: 300 independent
+  null replications produced no false positives, and power for a strategy near
+  1.0 annualized Sharpe over 240 months was roughly 65–75% across seeds. With a
+  common factor across the trials, the false-positive rate rose to about 2–5%
+  at ρ = 0.9 — statistically indistinguishable from the 5% nominal rate at this
+  sample size. Correlation does not make the test anti-conservative in these
+  simulations, but it removes the safety margin. These are illustrative
+  simulations, not a calibration of the method under every factor structure;
+  the committed test pins the independent-trial bound, not the numbers above.

@@ -30,19 +30,24 @@ class AuditResult:
     benchmark_annualized: float
     family_size: int
     tail_basis: str
+    periods_per_year: int
+    evaluable: bool
+    reason: str | None
 
     def report(self) -> str:
-        return "\n".join(
-            [
-                f"observations       {self.n}",
-                f"annualized Sharpe  {self.annualized_sharpe:.3f}",
-                f"max drawdown       {self.max_drawdown:.1%}   ({self.tail_basis})",
-                f"CVaR (5%)          {self.cvar_95:.2%}   ({self.tail_basis})",
-                f"PSR vs benchmark   {self.psr_vs_benchmark:.3f}"
-                f"   (benchmark SR {self.benchmark_annualized:.2f})",
-                f"DSR p-value        {self.dsr_pvalue:.3f}   (family size {self.family_size})",
-            ]
-        )
+        lines = [
+            f"observations       {self.n}",
+            f"periods per year   {self.periods_per_year}",
+            f"annualized Sharpe  {self.annualized_sharpe:.3f}",
+            f"max drawdown       {self.max_drawdown:.1%}   ({self.tail_basis})",
+            f"CVaR (5%)          {self.cvar_95:.2%}   ({self.tail_basis})",
+            f"PSR vs benchmark   {self.psr_vs_benchmark:.3f}"
+            f"   (benchmark SR {self.benchmark_annualized:.2f})",
+            f"DSR p-value        {self.dsr_pvalue:.3f}   (family size {self.family_size})",
+        ]
+        if not self.evaluable:
+            lines.append(f"CANNOT EVALUATE    {self.reason}")
+        return "\n".join(lines)
 
 
 def audit_returns(
@@ -98,9 +103,17 @@ def audit_returns(
         trial_sharpes_per_period=trial_sharpes_per_period,
     )
 
+    sharpe = annualized_sharpe(series, periods_per_year=periods_per_year)
+    evaluable = len(series) >= 12 and bool(np.isfinite(sharpe))
+    reason = None
+    if len(series) < 12:
+        reason = f"only {len(series)} observations; at least 12 are required for inference"
+    elif not np.isfinite(sharpe):
+        reason = "Sharpe is undefined: the series is constant or degenerate"
+
     return AuditResult(
         n=int(len(series)),
-        annualized_sharpe=annualized_sharpe(series, periods_per_year=periods_per_year),
+        annualized_sharpe=sharpe,
         max_drawdown=max_drawdown(tail),
         cvar_95=cvar(tail, 0.05),
         psr_vs_benchmark=psr(series, benchmark_pp),
@@ -108,4 +121,7 @@ def audit_returns(
         benchmark_annualized=float(benchmark_sr),
         family_size=int(family_size),
         tail_basis=tail_basis,
+        periods_per_year=int(periods_per_year),
+        evaluable=evaluable,
+        reason=reason,
     )

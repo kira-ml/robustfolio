@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -48,6 +50,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="also write the audit as a Markdown memo at this path",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="overwrite an existing memo instead of refusing",
+    )
     return parser
 
 
@@ -80,16 +87,29 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     print(result.report())
     if args.markdown:
-        args.markdown.parent.mkdir(parents=True, exist_ok=True)
-        args.markdown.write_text(
+        target = args.markdown
+        if target.exists() and target.is_dir():
+            print(f"error: {target} is a directory", file=sys.stderr)
+            return 2
+        if target.exists() and not args.force:
+            print(
+                f"error: {target} already exists; pass --force to overwrite",
+                file=sys.stderr,
+            )
+            return 2
+        target.parent.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(args.csv.read_bytes()).hexdigest()
+        target.write_text(
             render_markdown(
                 result,
                 title=f"Backtest audit: {args.csv.name}",
                 notes=f"Source: `{args.csv}`, column `{args.column}`.",
+                source_hash=digest,
+                generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
             ),
             encoding="utf-8",
         )
-        print(f"wrote {args.markdown}")
+        print(f"wrote {target}")
     return 0
 
 

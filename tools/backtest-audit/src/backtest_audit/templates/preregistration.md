@@ -48,7 +48,19 @@ Pre-commit to the observation that would make you abandon it.
 
 ## 7. Registration record
 
+Complete this section **before** running anything, then commit the file. Do not
+edit sections 1–7 afterwards.
+
 - Author:
 - Date:
-- Commit or DOI of this file **before** the run:
-- Hash of the code commit used:
+- Commit or DOI of this file before the run:
+
+## 8. Run log (complete after the run)
+
+Record the run facts here, in a separate commit, so the registration above keeps
+its original hash.
+
+- Code commit hash used:
+- Run date:
+- Output path and SHA-256:
+- Deviations from the plan, if any:

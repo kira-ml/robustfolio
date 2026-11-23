@@ -82,8 +82,9 @@ def test_deflation_lowers_the_ratio_when_more_trials_are_declared() -> None:
     rng = np.random.default_rng(6)
     returns = pd.Series(rng.normal(0.004, 0.04, 180))
     trials = rng.normal(0.0, 0.04, 10)
-    assert dsr(returns, family_size=10, trial_sharpes_per_period=trials) <= dsr(
-        returns, family_size=1
+    assert (
+        dsr(returns, family_size=10, trial_sharpes_per_period=trials)
+        < dsr(returns, family_size=1) - 1e-9
     )
 
 
@@ -118,3 +119,34 @@ def test_cli_writes_a_markdown_memo(tmp_path) -> None:
     assert code == 0
     assert memo.exists()
     assert "Annualized Sharpe" in memo.read_text(encoding="utf-8")
+
+
+def test_memo_records_the_basis_and_the_null() -> None:
+    from backtest_audit import render_markdown
+
+    returns = pd.Series(
+        [0.01, -0.02, 0.03, 0.005, -0.01, 0.02, 0.015, -0.005, 0.01, 0.004, -0.008, 0.012]
+    )
+    text = render_markdown(audit_returns(returns, benchmark_sr=0.5), title="Basis")
+    assert "Periods per year" in text
+    assert "family size one" in text
+    assert "Null:" in text
+
+
+def test_short_series_is_not_evaluated() -> None:
+    result = audit_returns(pd.Series([0.01, -0.02, 0.03]))
+    assert result.evaluable is False
+    assert "CANNOT EVALUATE" in result.report()
+
+
+def test_cli_refuses_to_overwrite_a_memo_without_force(tmp_path) -> None:
+    csv = tmp_path / "returns.csv"
+    csv.write_text(
+        "excess\n0.01\n-0.02\n0.03\n0.005\n-0.01\n0.02\n0.015\n-0.005\n0.01\n0.004\n-0.008\n0.012\n",
+        encoding="utf-8",
+    )
+    memo = tmp_path / "memo.md"
+    args = ["--csv", str(csv), "--column", "excess", "--markdown", str(memo)]
+    assert cli_main(args) == 0
+    assert cli_main(args) == 2
+    assert cli_main(args + ["--force"]) == 0
