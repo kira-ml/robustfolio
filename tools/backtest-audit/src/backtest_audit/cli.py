@@ -1,0 +1,63 @@
+"""Command-line entry point: audit a return column in a CSV."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+from .audit import audit_returns
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="backtest-audit",
+        description="Audit a per-period excess-return series before believing it.",
+    )
+    parser.add_argument("--csv", type=Path, required=True, help="CSV file with returns")
+    parser.add_argument("--column", required=True, help="column holding per-period excess returns")
+    parser.add_argument(
+        "--benchmark",
+        type=float,
+        default=0.0,
+        help="annualized benchmark Sharpe for the PSR (default 0)",
+    )
+    parser.add_argument(
+        "--family-size",
+        type=int,
+        default=1,
+        help="number of strategies tried; 1 means no deflation (default 1)",
+    )
+    parser.add_argument(
+        "--trial-sharpes",
+        default=None,
+        help="comma-separated per-period Sharpes of the family, required when family-size > 1",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    frame = pd.read_csv(args.csv)
+    if args.column not in frame.columns:
+        print(f"column {args.column!r} not in {list(frame.columns)}", file=sys.stderr)
+        return 2
+
+    trials = None
+    if args.trial_sharpes:
+        trials = [float(x) for x in args.trial_sharpes.split(",") if x.strip()]
+
+    result = audit_returns(
+        frame[args.column],
+        benchmark_sr=args.benchmark,
+        family_size=args.family_size,
+        trial_sharpes_per_period=trials,
+    )
+    print(result.report())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
