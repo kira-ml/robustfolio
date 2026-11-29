@@ -2396,6 +2396,15 @@ This appendix is the migration record for the open items in `docs/TODO.md` (v1.1
 **Review date:** before the next public release.
 **Kill criterion:** if the paper reports the rule's power without naming the paired-design conditioning, or the comparator table without the §6.4 reading, the decision-reliability claim is not reproducible; do not publish.
 
+**Post-commit verification (2026-11-29, commit `88aa010`).** A detached clean worktree at
+HEAD was checked without the local data snapshot: `pytest` **305 passed, 11 skipped** (the
+skips are the data-dependent leakage/snapshot tests, each with its reason); `scripts/build_paper.py`
+built the **16-page paper and 8-slide carousel**; `scripts/gate_operating_characteristics.py
+--reps 500` reproduced **0/500 SUCCESS at 0.20**; `scripts/comparator_sensitivity.py`
+reproduced the comparator table. The main tree, with the local snapshot, gives **315 passed,
+1 skipped**. The clean-worktree check is the one that matters for a fresh clone: it proves the
+committed artefacts are sufficient for the hermetic suite and the paper build.
+
 ---
 
 ## Revision history
