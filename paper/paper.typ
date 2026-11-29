@@ -59,7 +59,7 @@
 // ---------------------------------------------------------------------------
 
 #set document(
-  title: "Decision reliability in portfolio construction: the benchmark and the gate are the binding constraints",
+  title: "The decision behind the ranking: comparator, power, and reproduction in portfolio evaluation",
   author: "Ken Ira Lacson Talingting",
   keywords: ("pre-registration", "decision reliability", "portfolio construction", "reproducibility", "null result"),
 )
@@ -112,9 +112,9 @@
 // ---------------------------------------------------------------------------
 
 #align(center)[
-  #text(size: 20pt, weight: "bold")[Decision reliability in portfolio construction]
+  #text(size: 20pt, weight: "bold")[The decision behind the ranking]
   #v(0.15em)
-  #text(size: 15pt, weight: "bold")[The benchmark and the gate are the binding constraints]
+  #text(size: 15pt, weight: "bold")[Comparator, power, and reproduction in portfolio evaluation]
   #v(0.30em)
   #text(size: 11pt)[
     A registered comparison of seven portfolio constructions, an

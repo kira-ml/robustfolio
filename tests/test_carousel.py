@@ -85,6 +85,7 @@ def test_the_reading_is_stated(built):
         "paired resampling test",
         "A new market. A different winner",
         "The benchmark changed",
+        "The decision behind the ranking",
         "The benchmark and the gate are the binding constraints",
         "equal weight beat both treatments",
     ):

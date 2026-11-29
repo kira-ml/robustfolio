@@ -123,8 +123,8 @@ def test_length_is_a_paper_not_a_pamphlet(paper):
 
 def test_title_and_the_fixed_status_phrasing(paper):
     text = paper["text"]
-    assert "Decision reliability in portfolio construction" in text
-    assert "The benchmark and the gate are the binding constraints" in text
+    assert "The decision behind the ranking" in text
+    assert "Comparator, power, and reproduction in portfolio evaluation" in text
     assert "EXPLORATORY AND NON-CONFIRMATORY" in text
     # The public description, quoted from docs/results_reporting_and_claims_policy.md.
     assert "pre-registered, mechanically evaluated, non-confirmatory" in text

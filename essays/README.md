@@ -8,7 +8,7 @@ every claim in them can be checked against the repository that made it.
 | 1 | [`flagship.md`](flagship.md) — *I tried to break my own result before I published it* | General technical | ~2,800 words |
 | 2 | [`cut-quant.md`](cut-quant.md) — *A pre-registered null on robust portfolio construction* | Quant research / systematic investing | ~1,100 words |
 | 3 | [`cut-ml-ds.md`](cut-ml-ds.md) — *Four defences against fooling yourself* | ML / data science engineering | ~1,600 words |
-| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) - *The benchmark and the gate are the binding constraints* | Research / systematic investing | 10 pages |
+| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) - *The decision behind the ranking* | Research / systematic investing | 16 pages |
 | 5 | [`robustfolio-carousel.pdf`](robustfolio-carousel.pdf) — *My own test rejected my best method. It couldn't see a win that size.* | LinkedIn / general technical | 8 slides |
 | 6 | [`robustfolio-research-brief.pdf`](robustfolio-research-brief.pdf) — *What a backtest can prove* | Recruiters / research leads / collaborators | 2 pages |
 | 7 | [`two-nulls-one-evaluation-problem.md`](two-nulls-one-evaluation-problem.md) — *Two nulls, one evaluation problem* | General technical / research | ~1,450 words |

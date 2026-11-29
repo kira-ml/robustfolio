@@ -282,8 +282,10 @@
 // 8 -------------------------------------------------------------------------
 #eyebrow[WHAT THIS SHOWS]
 #v(14pt)
-#text(size: 24pt, weight: "bold")[The benchmark and the gate are the binding constraints.]
-#v(10pt)
+#text(size: 24pt, weight: "bold")[The decision behind the ranking.]
+#v(6pt)
+#text(size: 13pt, weight: "bold", fill: red)[The benchmark and the gate are the binding constraints.]
+#v(8pt)
 #text(size: 12.5pt)[*First sample:* the top number failed the rule — #signed(m2.delta, 3) against #fmt(paired.bar, 2).]
 #v(6pt)
 #text(size: 12.5pt)[*Second sample:* equal weight beat both treatments.]
