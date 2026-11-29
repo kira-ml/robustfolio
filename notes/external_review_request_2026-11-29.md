@@ -14,6 +14,24 @@ archive are needed for the checks below.
 **Conflict statement:** the reviewer should have no financial or authorship stake in the
 result. Comments are recorded with the reviewer's name only if the reviewer agrees.
 
+## Suggested cover message
+
+> Subject: Independent check of three claims in a portfolio-evaluation paper
+>
+> I am asking for a 60–90 minute adversarial review of three claims in an open-source
+> portfolio-evaluation project. This is not a request to endorse the result; I want the
+> claims tested and the dissent recorded.
+>
+> The three questions are: (1) is the §6.4 verdict reading correct; (2) is the
+> comparator table complete and correctly interpreted; (3) is the country sample labeled
+> at the correct strength. The repository is hermetic; no vendor data or snapshot archive
+> is needed for the checks. The packet is `notes/external_review_request_2026-11-29.md`
+> at the current `feat/backtest-audit` HEAD.
+>
+> Please return **holds / does not hold / cannot determine** for each question, with the
+> command or file that supports the answer. I will record the result in the decision log,
+> including any dissent.
+
 ---
 
 ## What the reviewer is asked to decide
