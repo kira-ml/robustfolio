@@ -29,7 +29,7 @@
 #v(6pt)
 #text(size: 12.5pt, fill: luma(70))[
   A pre-registered benchmark for portfolio construction, with a power audit
-  and a pre-specified external replication.
+  and an external replication with a dated protocol.
 ]
 #v(10pt)
 #rule
@@ -53,7 +53,7 @@
 #v(2pt)
 #list(
   [Seven constructions on 18 US ETFs over 168 months (June 2012 to May 2026);
-    five baselines, two treatments, 1,176 rebalances, 10 bps one-way costs.],
+    five baselines, two treatments, 1,176 method-rebalances, 10 bps one-way costs.],
   [A decision rule fixed before the run: a 0.20 net Sharpe bar, a 0.95
     probabilistic Sharpe ratio against the best baseline, a 0.05 deflated-Sharpe
     p-value, and five robustness checks.],
@@ -78,27 +78,31 @@
     Sharpe test against _zero_ (p = 0.0017) and fails the probabilistic Sharpe
     test against the best baseline (0.587 against 0.95). With one registered
     comparison, the multiple-testing correction is inert. What binds is the
-    benchmark.
+    benchmark and the gate.
   ],
   [#text(size: 22pt, weight: "bold", fill: accent)[2]], [
     *The gate could not see the bar.* The registered level test required an
-    observed gap of 0.478 to certify a 0.20 effect; its 80%-power threshold was
-    0.72, and its power at 0.20 was about 24%. On the paired test the estimate
-    is +0.064 [−0.011, +0.147]: a 0.20 advantage is excluded, and the null
-    survives the repair of the test.
+    observed gap of 0.478 to certify a 0.20 effect. Under an independence
+    approximation its 80%-power threshold was 0.72 and its power at 0.20 was
+    about 24%; under the paired design actually run the threshold is 0.57 and
+    the rule returns SUCCESS in 0 of 4,000 simulated draws at 0.20. The paired
+    estimate is +0.064 [−0.012, +0.147]; the interval's upper bound is below
+    0.20, but the run is exploratory, so that is descriptive, not confirmatory.
   ],
   [#text(size: 22pt, weight: "bold", fill: accent)[3]], [
-    *The edge did not replicate.* A pre-specified country-ETF sample (18 funds,
-    252 months, 21 folds) changed the best baseline from sample MVO to equal
-    weight. Equal weight returned 0.3527, `M2` 0.3193, `M1` 0.2710. The
-    benchmark lesson replicated; the treatment edge did not.
+    *The edge did not replicate.* An external country-ETF sample (18 funds,
+    252 months, 21 folds) changed the selected baseline from sample MVO to
+    equal weight. Equal weight returned 0.3527, `M2` 0.3193, `M1` 0.2710.
+    But `B1` leads `B2` by only 0.0104 [−0.009, +0.029], so the ranking is not
+    stable. What replicated is comparator instability, not a stable ordering.
   ],
 )
 
 #v(8pt)
 #text(size: 9.5pt, fill: muted)[
-  `M2` is not shown to be materially better than the best baseline, and a 0.20
-  advantage is excluded. That is the supported sentence. "No effect" is not.
+  `M2` is not shown to be materially better than the best baseline; the paired
+  interval's upper bound is below 0.20, but the run is exploratory, so that is a
+  descriptive bound, not a confirmatory exclusion. "No effect" is not supported.
 ]
 
 #pagebreak()

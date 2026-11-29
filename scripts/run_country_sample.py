@@ -75,7 +75,9 @@ def _excess(result, rf: pd.Series, bps: int) -> pd.Series:
 def _find_snapshot() -> str:
     ids = [s for s in data.list_snapshots() if SNAPSHOT_HINT in s]
     if not ids:
-        raise SystemExit("no countryetf snapshot on disk; run scripts/build_snapshot.py first")
+        raise SystemExit(
+            "no countryetf snapshot on disk; run scripts/build_snapshot.py first"
+        )
     return ids[0]
 
 
@@ -105,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         )
 
     outcomes = report.outcome_table(results, rf=rf, bootstrap=True)
+    net_returns = pd.DataFrame(
+        {method: _excess(results[method], rf, COST_HEADLINE_BPS) for method in results}
+    )
+    net_returns.index.name = "date"
     best = str(outcomes.loc[list(BASELINES), "net_sharpe"].astype(float).idxmax())
     best_sr = float(outcomes.loc[best, "net_sharpe"])
     best_result = results[best]
@@ -125,17 +131,25 @@ def main(argv: list[str] | None = None) -> int:
         mdd_slack = float(
             outcomes.loc[method, "max_drawdown"] - outcomes.loc[best, "max_drawdown"]
         )
-        cost_wins = int(sum(
-            float(outcomes.loc[method, f"net_sharpe_{c}bps"])
-            > float(outcomes.loc[best, f"net_sharpe_{c}bps"])
-            for c in COST_LEVELS_BPS
-        ))
-        folds = report.fold_table(result, best_result, rf=rf, cost_bps=COST_HEADLINE_BPS)
+        cost_wins = int(
+            sum(
+                float(outcomes.loc[method, f"net_sharpe_{c}bps"])
+                > float(outcomes.loc[best, f"net_sharpe_{c}bps"])
+                for c in COST_LEVELS_BPS
+            )
+        )
+        folds = report.fold_table(
+            result, best_result, rf=rf, cost_bps=COST_HEADLINE_BPS
+        )
         fold_wins = int((folds["advantage_sharpe"] > 0).sum())
         fold_target = int(math.ceil(ROBUSTNESS_FOLD_FRACTION * len(folds)))
         advantages = folds["advantage_return"].astype(float)
         total = float(advantages.sum())
-        max_share = float((advantages / total).max()) if np.isfinite(total) and total > 0 else float("nan")
+        max_share = (
+            float((advantages / total).max())
+            if np.isfinite(total) and total > 0
+            else float("nan")
+        )
 
         pass_paired = bool(delta.ci_low > 0.0)
         pass_gap = bool(gap >= MATERIALITY_SHARPE_GAP)
@@ -143,57 +157,59 @@ def main(argv: list[str] | None = None) -> int:
         pass_mdd = bool(mdd_slack >= -MATERIALITY_DRAWDOWN_SLACK)
         pass_cost = bool(cost_wins >= ROBUSTNESS_COST_LEVELS)
         pass_folds = bool(fold_wins >= fold_target)
-        pass_share = bool(np.isfinite(max_share) and max_share <= ROBUSTNESS_FOLD_SHARE_MAX)
+        pass_share = bool(
+            np.isfinite(max_share) and max_share <= ROBUSTNESS_FOLD_SHARE_MAX
+        )
 
         statistical = pass_paired
         material = pass_gap and pass_turnover and pass_mdd
         robust = pass_cost and pass_folds and pass_share
         if statistical and material and robust:
             verdict = "SUCCESS"
-        elif (statistical and material) or robust:
+        elif statistical and material:
             verdict = "PARTIAL"
         else:
             verdict = "FAILURE"
 
-        psr_diagnostic = stats.psr(
-            excess, stats.annualized_to_per_period(best_sr)
-        )
+        psr_diagnostic = stats.psr(excess, stats.annualized_to_per_period(best_sr))
         trial_two = outcomes.loc[["M1", "M2"], "net_sharpe"] / math.sqrt(12)
         trial_all = outcomes["net_sharpe"] / math.sqrt(12)
         dsr_two = stats.dsr(excess, family_size=2, trial_sharpes_per_period=trial_two)
         dsr_all = stats.dsr(excess, family_size=7, trial_sharpes_per_period=trial_all)
 
-        decisions.append({
-            "method": method,
-            "baseline": best,
-            "baseline_net_sharpe": best_sr,
-            "net_sharpe": float(outcomes.loc[method, "net_sharpe"]),
-            "paired_delta": delta.point,
-            "paired_ci90_low": delta.ci_low,
-            "paired_ci90_high": delta.ci_high,
-            "paired_p_positive": delta.p_positive,
-            "pass_paired": pass_paired,
-            "psr_diagnostic": psr_diagnostic,
-            "dsr_p_n2_diagnostic": stats.dsr_pvalue(dsr_two),
-            "dsr_p_n7_diagnostic": stats.dsr_pvalue(dsr_all),
-            "sharpe_gap": gap,
-            "pass_gap": pass_gap,
-            "turnover_ratio": turnover_ratio,
-            "pass_turnover": pass_turnover,
-            "drawdown_slack": mdd_slack,
-            "pass_drawdown": pass_mdd,
-            "cost_levels_won": cost_wins,
-            "pass_cost_levels": pass_cost,
-            "folds_won": fold_wins,
-            "folds_required": fold_target,
-            "pass_folds": pass_folds,
-            "max_fold_share": max_share,
-            "pass_fold_share": pass_share,
-            "statistical": statistical,
-            "material": material,
-            "robust": robust,
-            "verdict": verdict,
-        })
+        decisions.append(
+            {
+                "method": method,
+                "baseline": best,
+                "baseline_net_sharpe": best_sr,
+                "net_sharpe": float(outcomes.loc[method, "net_sharpe"]),
+                "paired_delta": delta.point,
+                "paired_ci90_low": delta.ci_low,
+                "paired_ci90_high": delta.ci_high,
+                "paired_p_positive": delta.p_positive,
+                "pass_paired": pass_paired,
+                "psr_diagnostic": psr_diagnostic,
+                "dsr_p_n2_diagnostic": stats.dsr_pvalue(dsr_two),
+                "dsr_p_n7_diagnostic": stats.dsr_pvalue(dsr_all),
+                "sharpe_gap": gap,
+                "pass_gap": pass_gap,
+                "turnover_ratio": turnover_ratio,
+                "pass_turnover": pass_turnover,
+                "drawdown_slack": mdd_slack,
+                "pass_drawdown": pass_mdd,
+                "cost_levels_won": cost_wins,
+                "pass_cost_levels": pass_cost,
+                "folds_won": fold_wins,
+                "folds_required": fold_target,
+                "pass_folds": pass_folds,
+                "max_fold_share": max_share,
+                "pass_fold_share": pass_share,
+                "statistical": statistical,
+                "material": material,
+                "robust": robust,
+                "verdict": verdict,
+            }
+        )
         print(
             f"  {method} vs {best}: delta {delta.point:+.4f} "
             f"[{delta.ci_low:+.4f}, {delta.ci_high:+.4f}] "
@@ -203,6 +219,7 @@ def main(argv: list[str] | None = None) -> int:
     decisions_frame = pd.DataFrame(decisions).set_index("method")
     args.out.mkdir(parents=True, exist_ok=True)
     outcomes.to_csv(args.out / "outcomes.csv")
+    net_returns.to_csv(args.out / "net_excess_returns.csv")
     decisions_frame.to_csv(args.out / "decisions.csv")
     for method in CANDIDATES:
         report.fold_table(results[method], best_result, rf=rf).to_csv(
@@ -241,10 +258,21 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nwrote {args.out}")
     print(outcomes[["net_sharpe", "turnover_annualized", "max_drawdown"]].to_string())
     print()
-    print(decisions_frame[[
-        "paired_delta", "paired_ci90_low", "pass_paired", "sharpe_gap",
-        "pass_gap", "folds_won", "pass_folds", "max_fold_share", "verdict",
-    ]].to_string())
+    print(
+        decisions_frame[
+            [
+                "paired_delta",
+                "paired_ci90_low",
+                "pass_paired",
+                "sharpe_gap",
+                "pass_gap",
+                "folds_won",
+                "pass_folds",
+                "max_fold_share",
+                "verdict",
+            ]
+        ].to_string()
+    )
     return 0
 
 

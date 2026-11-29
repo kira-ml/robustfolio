@@ -1,0 +1,16 @@
+{
+  "status": "EXPLORATORY - post-hoc comparator margin; not a confirmatory test",
+  "margin": {
+    "best": "B1",
+    "second": "B2",
+    "best_net_sharpe": 0.3527332440964986,
+    "second_net_sharpe": 0.3422889205853385,
+    "margin": 0.010444323511160092,
+    "ci90_low": -0.00862846764514767,
+    "ci90_high": 0.029050255461854614,
+    "p_positive": 0.788,
+    "reps": 2000,
+    "seed": 20261017,
+    "mean_block": 6.0
+  }
+}

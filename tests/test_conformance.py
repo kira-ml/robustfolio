@@ -35,8 +35,13 @@ def correlated_cov() -> pd.DataFrame:
     rng = np.random.default_rng(7)
     factors = rng.normal(scale=0.03, size=(240, 3))
     loadings = np.array(
-        [[1.0, 0.0, 0.0], [0.9, 0.2, 0.0], [0.2, 1.0, 0.1],
-         [0.0, 0.3, 0.9], [0.5, 0.5, 0.5]]
+        [
+            [1.0, 0.0, 0.0],
+            [0.9, 0.2, 0.0],
+            [0.2, 1.0, 0.1],
+            [0.0, 0.3, 0.9],
+            [0.5, 0.5, 0.5],
+        ]
     )
     returns = factors @ loadings.T + rng.normal(scale=0.01, size=(240, 5))
     frame = pd.DataFrame(returns, columns=NAMES)
@@ -47,6 +52,7 @@ def correlated_cov() -> pd.DataFrame:
 # Estimators (spec §4)
 # --------------------------------------------------------------------------- #
 
+
 def test_sample_cov_is_unbiased(correlated_cov):
     """Spec §4.2 pins ddof=1, 'matching pandas.DataFrame.cov'."""
     assert list(correlated_cov.index) == NAMES
@@ -55,13 +61,13 @@ def test_sample_cov_is_unbiased(correlated_cov):
 def test_sample_cov_uses_ddof_one():
     values = np.array([[1.0, 2.0], [2.0, 4.0], [4.0, 8.0]])
     frame = pd.DataFrame(values, columns=["x", "y"])
-    assert np.isclose(estimators.sample_cov(frame).loc["x", "x"], np.var(values[:, 0], ddof=1))
+    assert np.isclose(
+        estimators.sample_cov(frame).loc["x", "x"], np.var(values[:, 0], ddof=1)
+    )
 
 
 def test_ledoit_wolf_intensity_is_a_probability(correlated_cov):
-    delta = estimators.ledoit_wolf_shrinkage(
-        _returns_from_cov_target(correlated_cov)
-    )
+    delta = estimators.ledoit_wolf_shrinkage(_returns_from_cov_target(correlated_cov))
     assert 0.0 <= delta <= 1.0
 
 
@@ -85,7 +91,10 @@ def test_black_litterman_is_exactly_halfway(correlated_cov):
     # tau does not appear: the reduction is exact, not approximated
     assert np.allclose(posterior, np.asarray(0.5 * (prior + mu)))
     # M2 must differ from B3 in mu only -- the covariances are the same object
-    assert estimators.sample_cov(_returns_with_strong_correlation()).shape == correlated_cov.shape
+    assert (
+        estimators.sample_cov(_returns_with_strong_correlation()).shape
+        == correlated_cov.shape
+    )
 
 
 def test_equilibrium_returns_uses_equal_weight_reference(correlated_cov):
@@ -123,7 +132,9 @@ def test_estimators_are_independent_of_the_frames_memory_layout():
 
     canonical = pd.DataFrame(values.copy(), index=index, columns=columns)
     # A deliberately Fortran-ordered frame holding exactly the same values.
-    fortran = pd.DataFrame(np.asfortranarray(values), index=index, columns=columns, copy=False)
+    fortran = pd.DataFrame(
+        np.asfortranarray(values), index=index, columns=columns, copy=False
+    )
 
     assert np.array_equal(canonical.to_numpy(), fortran.to_numpy())
     # If this fails the setup no longer differs in layout, so the test below
@@ -132,13 +143,19 @@ def test_estimators_are_independent_of_the_frames_memory_layout():
     assert not fortran.to_numpy().flags["C_CONTIGUOUS"]
 
     pd.testing.assert_series_equal(
-        estimators.sample_mean(canonical), estimators.sample_mean(fortran), check_exact=True
+        estimators.sample_mean(canonical),
+        estimators.sample_mean(fortran),
+        check_exact=True,
     )
     pd.testing.assert_frame_equal(
-        estimators.sample_cov(canonical), estimators.sample_cov(fortran), check_exact=True
+        estimators.sample_cov(canonical),
+        estimators.sample_cov(fortran),
+        check_exact=True,
     )
     pd.testing.assert_series_equal(
-        estimators.inverse_vol(canonical), estimators.inverse_vol(fortran), check_exact=True
+        estimators.inverse_vol(canonical),
+        estimators.inverse_vol(fortran),
+        check_exact=True,
     )
 
 
@@ -146,13 +163,20 @@ def test_sample_cov_reproduces_pandas_bit_for_bit_on_contiguous_input():
     """The F19 fix is a determinism fix, not a numerical deviation (spec §4.2)."""
     rng = np.random.default_rng(11)
     frame = pd.DataFrame(rng.normal(scale=0.04, size=(60, 5)), columns=NAMES)
-    assert estimators.sample_cov(frame).to_numpy().tobytes() == frame.cov().to_numpy().tobytes()
-    assert estimators.sample_mean(frame).to_numpy().tobytes() == frame.mean().to_numpy().tobytes()
+    assert (
+        estimators.sample_cov(frame).to_numpy().tobytes()
+        == frame.cov().to_numpy().tobytes()
+    )
+    assert (
+        estimators.sample_mean(frame).to_numpy().tobytes()
+        == frame.mean().to_numpy().tobytes()
+    )
 
 
 # --------------------------------------------------------------------------- #
 # Optimizer: constraints and the feasibility contract (spec §5.1, §5.6, §2)
 # --------------------------------------------------------------------------- #
+
 
 def test_all_constructors_satisfy_the_common_constraint_set(correlated_cov):
     mu = _returns_with_strong_correlation().mean()
@@ -160,10 +184,14 @@ def test_all_constructors_satisfy_the_common_constraint_set(correlated_cov):
         "B3": optimize.mean_variance(mu, correlated_cov),
         "B4": optimize.minimum_variance(correlated_cov),
         "B5": optimize.mean_variance(
-            mu, correlated_cov, w_prev=estimators.equal_weight(_returns_with_strong_correlation()),
+            mu,
+            correlated_cov,
+            w_prev=estimators.equal_weight(_returns_with_strong_correlation()),
             turnover_penalty=0.001,
         ),
-        "M1": optimize.mean_variance(mu, estimators.ledoit_wolf_cov(_returns_with_strong_correlation())),
+        "M1": optimize.mean_variance(
+            mu, estimators.ledoit_wolf_cov(_returns_with_strong_correlation())
+        ),
         "B2": optimize.risk_parity(correlated_cov),
     }
     for name, solution in solutions.items():
@@ -262,7 +290,9 @@ def test_certificate_accepts_the_no_trade_optimum_where_every_weight_is_a_kink()
     mu = pd.Series([0.05] * 4, index=names)
 
     base = optimize.mean_variance(mu, cov).weights
-    assert (base > 1e-6).all() and (base < W_MAX - 1e-6).all(), "need an interior optimum"
+    assert (base > 1e-6).all() and (base < W_MAX - 1e-6).all(), (
+        "need an interior optimum"
+    )
 
     solution = optimize.mean_variance(mu, cov, w_prev=base, turnover_penalty=0.001)
 
@@ -302,7 +332,9 @@ def test_certificate_rejects_a_point_that_has_traded_off_the_kink():
     traded = base.copy()
     traded[0] += 1e-4
     traded[1] -= 1e-4
-    residual, meta = optimize._mvo_residual(traded, mu, sigma, gamma, penalty, base, cap)
+    residual, meta = optimize._mvo_residual(
+        traded, mu, sigma, gamma, penalty, base, cap
+    )
     assert meta["n_at_kink"] == 2
     assert residual > optimize.ACCEPT_TOL
 
@@ -328,6 +360,7 @@ def test_risk_parity_uncapped_branch_is_accepted_too(monkeypatch):
 # --------------------------------------------------------------------------- #
 # Optimizer: optimality
 # --------------------------------------------------------------------------- #
+
 
 def test_minimum_variance_matches_the_analytic_solution_for_diagonal_covariance():
     variances = np.array([0.02, 0.021, 0.022, 0.023, 0.024])
@@ -358,13 +391,17 @@ def test_certificate_is_zero_at_an_analytic_interior_optimum_and_positive_elsewh
     assert w_star.max() < W_MAX, "the analytic case must have an inactive box"
 
     sigma = cov.to_numpy()
-    residual_star, _ = optimize._mvo_residual(w_star, mu_values, sigma, GAMMA, 0.0, None, W_MAX)
+    residual_star, _ = optimize._mvo_residual(
+        w_star, mu_values, sigma, GAMMA, 0.0, None, W_MAX
+    )
     assert residual_star < 1e-12
 
     perturbed = w_star.copy()
     perturbed[0] -= 0.02
     perturbed[1] += 0.02
-    residual_bad, _ = optimize._mvo_residual(perturbed, mu_values, sigma, GAMMA, 0.0, None, W_MAX)
+    residual_bad, _ = optimize._mvo_residual(
+        perturbed, mu_values, sigma, GAMMA, 0.0, None, W_MAX
+    )
     assert residual_bad > 1e-4
 
     solution = optimize.mean_variance(mu, cov)
@@ -397,12 +434,17 @@ def test_certificate_detects_a_cap_violation():
 # Turnover penalty (B5, spec §5.4)
 # --------------------------------------------------------------------------- #
 
+
 def test_turnover_penalty_pulls_toward_the_previous_portfolio(correlated_cov):
     returns = _returns_with_strong_correlation()
     mu = returns.mean()
     w_prev = pd.Series([0.5, 0.5, 0.0, 0.0, 0.0], index=NAMES)
-    unpenalised = optimize.mean_variance(mu, correlated_cov, w_prev=w_prev, turnover_penalty=0.0)
-    penalised = optimize.mean_variance(mu, correlated_cov, w_prev=w_prev, turnover_penalty=0.01)
+    unpenalised = optimize.mean_variance(
+        mu, correlated_cov, w_prev=w_prev, turnover_penalty=0.0
+    )
+    penalised = optimize.mean_variance(
+        mu, correlated_cov, w_prev=w_prev, turnover_penalty=0.01
+    )
     assert (
         np.abs(penalised.weights - w_prev).sum()
         < np.abs(unpenalised.weights - w_prev).sum()
@@ -430,11 +472,12 @@ def test_uncapped_diagnostic_is_actually_uncapped(correlated_cov):
 # Risk parity (B2, spec §5.3)
 # --------------------------------------------------------------------------- #
 
+
 def test_risk_parity_is_inverse_volatility_for_uncorrelated_assets():
     # volatilities chosen so the inverse-volatility solution stays inside the
     # cap; otherwise this is testing the capped path, which the next test does
     vols = np.array([0.04, 0.045, 0.05, 0.055])
-    cov = diagonal_cov(vols ** 2, names=list("abcd"))
+    cov = diagonal_cov(vols**2, names=list("abcd"))
     solution = optimize.risk_parity(cov)
     expected = (1.0 / vols) / (1.0 / vols).sum()
     assert expected.max() < W_MAX, "the uncapped path must be the one exercised"
@@ -454,7 +497,7 @@ def test_risk_parity_equalises_risk_contributions(correlated_cov):
 def test_risk_parity_handles_a_binding_cap():
     """A low-volatility asset wants far more than w_max; SHY does this for real."""
     vols = np.array([0.005, 0.04, 0.04, 0.04, 0.04])
-    cov = diagonal_cov(vols ** 2)
+    cov = diagonal_cov(vols**2)
     solution = optimize.risk_parity(cov)
     w = solution.weights.to_numpy()
     assert solution.formulation == "erc_box_constrained"
@@ -469,7 +512,7 @@ def test_risk_parity_handles_a_binding_cap():
 
 
 def test_risk_parity_cap_does_not_bind_for_an_equal_volatility_universe():
-    cov = diagonal_cov(np.full(5, 0.04 ** 2))
+    cov = diagonal_cov(np.full(5, 0.04**2))
     solution = optimize.risk_parity(cov)
     assert solution.formulation == "erc"
     assert np.allclose(solution.weights.to_numpy(), 1.0 / 5)
@@ -478,6 +521,7 @@ def test_risk_parity_cap_does_not_bind_for_an_equal_volatility_universe():
 # --------------------------------------------------------------------------- #
 # Synthetic helpers
 # --------------------------------------------------------------------------- #
+
 
 def _returns_with_strong_correlation() -> pd.DataFrame:
     rng = np.random.default_rng(11)

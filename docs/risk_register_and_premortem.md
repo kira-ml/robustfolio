@@ -1,11 +1,11 @@
 # Risk Register and Pre-Mortem: robustfolio
 
-**Version:** 1.4
+**Version:** 1.5
 **Status:** Active — owner-activated 2026-10-17 (DEC-20261017-021)
 **Owner:** Ken Ira Lacson Talingting
 **Created:** 2026-10-14
-**Last Updated:** 2026-10-17
-**Supersedes:** 1.3 (PIT universe resolution + snapshot/leakage findings)
+**Last Updated:** 2026-11-29
+**Supersedes:** 1.4 (decision-reliability risks R-DR01–R-DR05)
 **Related:** [`problem_framing.md`](problem_framing.md), [`evaluation_protocol.md`](evaluation_protocol.md), [`decision_log.md`](decision_log.md), [`scope_and_non_goals.md`](scope_and_non_goals.md)
 
 ---
@@ -411,6 +411,25 @@ Also confirm:
 
 ---
 
+## 10a. Decision-reliability risks (2026-11-29 update)
+
+The 2026-11-29 audit added five risks that were not in the original register. They are
+materialized-and-mitigated, not hypothetical; each has a finding or a decision log entry.
+
+| ID | Risk | Why it could invalidate the work | Mitigation in place | Residual |
+|---|---|---|---|---|
+| R-DR01 | **Gate power laundering.** The registered significance gate is reported with an independence-case power that the paired design does not have. | A null is read as evidence of absence when the gate could not certify its own bar. | Paired-design operating-characteristic simulation; 0/4,000 at 0.20; 80%-power target 0.57; independence case retained as a sensitivity (F37). | The curve is conditional on this sample; not a general power guarantee. |
+| R-DR02 | **Comparator selection.** The best baseline is selected on the same data it is used to beat; the top two are separated by 0.005 with an interval that includes zero. | The verdict is conditional on a coin flip; a different comparator changes the binding gate. | Full comparator table for both candidates × five baselines; paired margin interval; max-test limitation named (F38). | A pre-registered comparator or a split-sample selection would be needed to make the comparison exact. |
+| R-DR03 | **Verdict-taxonomy drift.** §6.4's partial-success clause overlaps its failure sentence; the code resolved the overlap in the candidate's favour. | A failure could be reported as a partial success whenever robustness gates pass. | `classify_verdict` follows the explicit failure sentence; both readings reported; registered verdicts unchanged (F35). | The protocol itself is ambiguous; only an amendment fixes that. |
+| R-DR04 | **Leakage coverage gap.** The leakage suite tested estimator truncation, not the harness's eligibility timestamp. | A live one-month look-ahead in universe selection would invalidate a point-in-time claim. | Corrected run reads filters at t-1; regression test added; pre-correction run retained as the audit record (F5). | Survivorship and data revisions remain; the suite is only as good as its questions. |
+| R-DR05 | **Replication overclaim.** The country sample is called pre-specified although the protocol's final content was written after the results; its best-baseline margin is not stable. | The second sample is read as confirmatory or as a stable ranking. | Downgraded to external replication; B1–B2 margin 0.0104 [−0.009, +0.029]; cross-section described as developed-market, single-issuer (F39). | The sample is still not confirmatory, and the design was informed by the first sample. |
+
+**Review trigger:** any public claim that the rule is "well powered", that the country sample
+"confirmed" the result, or that the comparator is "the best baseline" without the margin. The
+claim is not supported by the artefacts.
+
+---
+
 ## 11. Revision History
 
 | Date | Version | Change | Author |
@@ -420,6 +439,7 @@ Also confirm:
 | 2026-10-17 | 1.2 | **Activated** at the protocol freeze (DEC-20261017-021). §2 and §4 rating notes de-proposed. §8 Risk Materialization Log opened with entries for R-D01 (adjusted-price ingestion, F8) and R-D02 (survivorship universe, N3). §10 activation checklist completed. Status `Draft` → `Active`. | Ken Ira Lacson Talingting |
 | 2026-10-17 | 1.3 | §8: added the R-D02 resolution entry — the point-in-time candidate universe is confirmed (18 instruments, anchor 2012-06) and the residual survival bias accepted as documented (DEC-20261017-024). No rating changed. | Ken Ira Lacson Talingting |
 | 2026-10-17 | 1.4 | Added **R-D06** (universe eligibility drift, RPN 24) to §4. §8: three entries from the first snapshot build and the §5.4.8 leakage suite — R-D01 (raw-vs-split-adjusted month-end prices; caught before any result), R-D05 (F10/F11: two unpinned risk-free conventions), R-D06 (F12: the §5.4.2 liquidity floor binds on `RWX`, so the eligible set is 18 → 17 after 2021-11). No existing rating changed; the RPN ≥ 60 critical list is unchanged. | Ken Ira Lacson Talingting |
+| 2026-11-29 | 1.5 | Added **§10a, decision-reliability risks R-DR01–R-DR05**: gate power laundering (F37), comparator selection (F38), verdict-taxonomy drift (F35), leakage coverage gap (F5), and replication overclaim (F39). Each is materialized and mitigated, with its residual named. No existing rating changed. | Ken Ira Lacson Talingting |
 
 ---
 

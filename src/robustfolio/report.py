@@ -118,6 +118,7 @@ PRINTED_DECIMALS = 4
 # Manifest
 # --------------------------------------------------------------------------- #
 
+
 def _blas_context() -> dict:
     """The part of the environment that decides last bits (finding F34).
 
@@ -166,7 +167,10 @@ def _git_commit() -> str:
     try:
         out = subprocess.run(
             ["git", "rev-parse", "HEAD"],
-            capture_output=True, text=True, check=True, cwd=Path(__file__).resolve().parents[2],
+            capture_output=True,
+            text=True,
+            check=True,
+            cwd=Path(__file__).resolve().parents[2],
         )
         return out.stdout.strip()
     except Exception:  # noqa: BLE001 - a report must still be writable outside a repo
@@ -215,6 +219,7 @@ def manifest(snapshot_id: str, *, extras: dict | None = None) -> dict:
 # --------------------------------------------------------------------------- #
 # Per-method metrics
 # --------------------------------------------------------------------------- #
+
 
 def _excess(net: pd.Series, rf: pd.Series | None) -> pd.Series:
     if rf is None:
@@ -273,21 +278,36 @@ def outcome_table(
             "skew": metrics.skew_kurt(net)[0],
             "kurtosis": metrics.skew_kurt(net)[1],
             "autocorr1": metrics.autocorr1(net),
-            "mean_monthly_net_excess": float(excess.mean()) if len(excess) else float("nan"),
+            "mean_monthly_net_excess": float(excess.mean())
+            if len(excess)
+            else float("nan"),
         }
         for level in cost_levels:
-            row[f"net_sharpe_{level}bps"] = metrics.sharpe(result.net_returns(level), rf)
+            row[f"net_sharpe_{level}bps"] = metrics.sharpe(
+                result.net_returns(level), rf
+            )
         if bootstrap:
             # Common random numbers: every call reseeds from the same SEED and the
             # same sample length, so the intervals share their block structure.
-            row.update(_interval_columns(
-                stats.bootstrap_ci(excess, metrics.sharpe), "net_sharpe"))
-            row.update(_interval_columns(
-                stats.bootstrap_ci(result.turnover, metrics.annualized_turnover), "turnover"))
-            row.update(_interval_columns(
-                stats.bootstrap_ci(net, metrics.max_drawdown), "max_drawdown"))
-            row.update(_interval_columns(
-                stats.bootstrap_ci(net, metrics.cvar), "cvar95"))
+            row.update(
+                _interval_columns(
+                    stats.bootstrap_ci(excess, metrics.sharpe), "net_sharpe"
+                )
+            )
+            row.update(
+                _interval_columns(
+                    stats.bootstrap_ci(result.turnover, metrics.annualized_turnover),
+                    "turnover",
+                )
+            )
+            row.update(
+                _interval_columns(
+                    stats.bootstrap_ci(net, metrics.max_drawdown), "max_drawdown"
+                )
+            )
+            row.update(
+                _interval_columns(stats.bootstrap_ci(net, metrics.cvar), "cvar95")
+            )
         rows[method] = row
     frame = pd.DataFrame.from_dict(rows, orient="index")
     frame.index.name = "method"
@@ -297,6 +317,7 @@ def outcome_table(
 # --------------------------------------------------------------------------- #
 # §6.3 fold table
 # --------------------------------------------------------------------------- #
+
 
 def fold_table(
     result: BacktestResult,
@@ -337,11 +358,14 @@ def fold_table(
             "months": int(mask.sum()),
             "net_sharpe": metrics.sharpe(net[mask], rf),
             "baseline_net_sharpe": metrics.sharpe(base_net[mask], rf),
-            "advantage_sharpe": metrics.sharpe(net[mask], rf) - metrics.sharpe(base_net[mask], rf),
+            "advantage_sharpe": metrics.sharpe(net[mask], rf)
+            - metrics.sharpe(base_net[mask], rf),
             "net_return_mean": float(this.mean()) if len(this) else float("nan"),
             "baseline_return_mean": float(that.mean()) if len(that) else float("nan"),
             "advantage_return": (
-                float(this.mean()) - float(that.mean()) if len(this) and len(that) else float("nan")
+                float(this.mean()) - float(that.mean())
+                if len(this) and len(that)
+                else float("nan")
             ),
         }
     frame = pd.DataFrame.from_dict(rows, orient="index")
@@ -352,6 +376,7 @@ def fold_table(
 # --------------------------------------------------------------------------- #
 # §7.8 calibration
 # --------------------------------------------------------------------------- #
+
 
 def calibration_table(
     results: dict[str, BacktestResult],
@@ -387,7 +412,7 @@ def calibration_table(
         realised: list[float] = []
         stamps: list[pd.Timestamp] = []
         for i in range(window, len(values)):
-            low, high = stats.prediction_interval(values[i - window:i], level=level)
+            low, high = stats.prediction_interval(values[i - window : i], level=level)
             if not (np.isfinite(low) and np.isfinite(high)):
                 continue
             lows.append(low)
@@ -408,7 +433,8 @@ def calibration_table(
             "target_low": CALIBRATION_TARGET[0],
             "target_high": CALIBRATION_TARGET[1],
             "in_target_range": bool(
-                np.isfinite(coverage) and CALIBRATION_TARGET[0] <= coverage <= CALIBRATION_TARGET[1]
+                np.isfinite(coverage)
+                and CALIBRATION_TARGET[0] <= coverage <= CALIBRATION_TARGET[1]
             ),
         }
     frame = pd.DataFrame.from_dict(rows, orient="index")
@@ -419,6 +445,7 @@ def calibration_table(
 # --------------------------------------------------------------------------- #
 # §6.3 detectability / finding F15
 # --------------------------------------------------------------------------- #
+
 
 def design_diagnostics(
     results: dict[str, BacktestResult],
@@ -468,7 +495,9 @@ def design_diagnostics(
             "n_paired_months": n,
             "rho": rho,
             "mean_paired_difference": (
-                float((paired["candidate"] - paired["baseline"]).mean()) if n else float("nan")
+                float((paired["candidate"] - paired["baseline"]).mean())
+                if n
+                else float("nan")
             ),
             "se_difference": se,
             "is_registered_metric": False,
@@ -481,6 +510,7 @@ def design_diagnostics(
 # --------------------------------------------------------------------------- #
 # §6 decision rules
 # --------------------------------------------------------------------------- #
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -502,12 +532,33 @@ class Decision:
         }
 
 
-def _best_baseline_id(outcomes: pd.DataFrame, baseline_ids: tuple[str, ...] = BASELINE_IDS) -> str:
+def _best_baseline_id(
+    outcomes: pd.DataFrame, baseline_ids: tuple[str, ...] = BASELINE_IDS
+) -> str:
     """The baseline with the highest headline net Sharpe (protocol §6.1, §6.2)."""
     present = [b for b in baseline_ids if b in outcomes.index]
     if not present:
         raise ValueError("no baseline methods present in the outcomes table")
     return str(outcomes.loc[present, "net_sharpe"].astype(float).idxmax())
+
+
+def classify_verdict(statistical: bool, material: bool, robust: bool) -> str:
+    """Protocol §6.4's verdict, read against its explicit failure sentence.
+
+    §6.4 says partial success is "satisfying 1 and 2 but failing 3, or vice
+    versa", and then defines failure as "failing 1 or 2". The two sentences
+    overlap for a robust candidate that fails significance or materiality. The
+    explicit failure sentence governs: failing 1 or 2 is FAILURE, and PARTIAL
+    is reserved for a significant, material candidate that fails robustness.
+    Finding F35 (DEC-20261129-045) records the ambiguity and the change; the
+    registered verdicts are unchanged because both candidates fail 1 and 2
+    against the selected baseline.
+    """
+    if statistical and material and robust:
+        return "SUCCESS"
+    if statistical and material:
+        return "PARTIAL"
+    return "FAILURE"
 
 
 def decision_table(
@@ -544,14 +595,15 @@ def decision_table(
         psr = stats.psr(excess, stats.annualized_to_per_period(best_net_sharpe))
         deflated = stats.dsr(excess, family_size=family_size)
         pass_psr = bool(np.isfinite(psr) and psr > PSR_MIN)
-        pass_dsr = bool(np.isfinite(deflated) and stats.dsr_pvalue(deflated) < DSR_PVALUE_MAX)
+        pass_dsr = bool(
+            np.isfinite(deflated) and stats.dsr_pvalue(deflated) < DSR_PVALUE_MAX
+        )
 
         # --- §6.2 economic materiality -------------------------------------- #
         sharpe_gap = float(outcomes.loc[method, "net_sharpe"]) - best_net_sharpe
         pass_gap = bool(sharpe_gap >= MATERIALITY_SHARPE_GAP)
-        turnover_ratio = (
-            float(outcomes.loc[method, "turnover_annualized"])
-            / float(outcomes.loc[best_id, "turnover_annualized"])
+        turnover_ratio = float(outcomes.loc[method, "turnover_annualized"]) / float(
+            outcomes.loc[best_id, "turnover_annualized"]
         )
         pass_turnover = bool(turnover_ratio <= MATERIALITY_TURNOVER_MULTIPLE)
         mdd_slack = float(outcomes.loc[method, "max_drawdown"]) - float(
@@ -560,11 +612,13 @@ def decision_table(
         pass_mdd = bool(mdd_slack >= -MATERIALITY_DRAWDOWN_SLACK)
 
         # --- §6.3 robustness ------------------------------------------------ #
-        cost_wins = int(sum(
-            float(outcomes.loc[method, f"net_sharpe_{level}bps"])
-            > float(outcomes.loc[best_id, f"net_sharpe_{level}bps"])
-            for level in cost_levels
-        ))
+        cost_wins = int(
+            sum(
+                float(outcomes.loc[method, f"net_sharpe_{level}bps"])
+                > float(outcomes.loc[best_id, f"net_sharpe_{level}bps"])
+                for level in cost_levels
+            )
+        )
         pass_cost_levels = bool(cost_wins >= ROBUSTNESS_COST_LEVELS)
 
         folds = fold_table(result, best, rf=rf, cost_bps=headline_bps)
@@ -586,54 +640,54 @@ def decision_table(
         statistical = pass_psr and pass_dsr
         material = pass_gap and pass_turnover and pass_mdd
         robust = pass_cost_levels and pass_folds and pass_share
-        if statistical and material and robust:
-            verdict = "SUCCESS"
-        elif (statistical and material) or robust:
-            verdict = "PARTIAL"
-        else:
-            verdict = "FAILURE"
+        verdict = classify_verdict(statistical, material, robust)
 
-        rows.append({
-            "method": method,
-            "baseline": best_id,
-            "baseline_net_sharpe": best_net_sharpe,
-            "net_sharpe": float(outcomes.loc[method, "net_sharpe"]),
-            "psr": psr,
-            "psr_benchmark": best_net_sharpe,
-            "psr_threshold": PSR_MIN,
-            "pass_psr": pass_psr,
-            "dsr": deflated,
-            "dsr_pvalue": stats.dsr_pvalue(deflated),
-            "dsr_family_size": family_size,
-            "dsr_threshold": DSR_PVALUE_MAX,
-            "dsr_v_is_convention": family_size == 1,
-            "pass_dsr": pass_dsr,
-            "sharpe_gap": sharpe_gap,
-            "sharpe_gap_threshold": MATERIALITY_SHARPE_GAP,
-            "pass_sharpe_gap": pass_gap,
-            "turnover_ratio": turnover_ratio,
-            "turnover_ratio_max": MATERIALITY_TURNOVER_MULTIPLE,
-            "pass_turnover": pass_turnover,
-            "drawdown_slack": mdd_slack,
-            "drawdown_slack_min": -MATERIALITY_DRAWDOWN_SLACK,
-            "pass_drawdown": pass_mdd,
-            "cost_levels_won": cost_wins,
-            "cost_levels_required": ROBUSTNESS_COST_LEVELS,
-            "pass_cost_levels": pass_cost_levels,
-            "folds_won": fold_wins,
-            "folds_required": fold_target,
-            "pass_folds": pass_folds,
-            "max_fold_share": max_share,
-            "max_fold_share_limit": ROBUSTNESS_FOLD_SHARE_MAX,
-            "pass_fold_share": pass_share,
-            "statistical": statistical,
-            "material": material,
-            "robust": robust,
-            "verdict": verdict,
-        })
+        rows.append(
+            {
+                "method": method,
+                "baseline": best_id,
+                "baseline_net_sharpe": best_net_sharpe,
+                "net_sharpe": float(outcomes.loc[method, "net_sharpe"]),
+                "psr": psr,
+                "psr_benchmark": best_net_sharpe,
+                "psr_threshold": PSR_MIN,
+                "pass_psr": pass_psr,
+                "dsr": deflated,
+                "dsr_pvalue": stats.dsr_pvalue(deflated),
+                "dsr_family_size": family_size,
+                "dsr_threshold": DSR_PVALUE_MAX,
+                "dsr_v_is_convention": family_size == 1,
+                "pass_dsr": pass_dsr,
+                "sharpe_gap": sharpe_gap,
+                "sharpe_gap_threshold": MATERIALITY_SHARPE_GAP,
+                "pass_sharpe_gap": pass_gap,
+                "turnover_ratio": turnover_ratio,
+                "turnover_ratio_max": MATERIALITY_TURNOVER_MULTIPLE,
+                "pass_turnover": pass_turnover,
+                "drawdown_slack": mdd_slack,
+                "drawdown_slack_min": -MATERIALITY_DRAWDOWN_SLACK,
+                "pass_drawdown": pass_mdd,
+                "cost_levels_won": cost_wins,
+                "cost_levels_required": ROBUSTNESS_COST_LEVELS,
+                "pass_cost_levels": pass_cost_levels,
+                "folds_won": fold_wins,
+                "folds_required": fold_target,
+                "pass_folds": pass_folds,
+                "max_fold_share": max_share,
+                "max_fold_share_limit": ROBUSTNESS_FOLD_SHARE_MAX,
+                "pass_fold_share": pass_share,
+                "statistical": statistical,
+                "material": material,
+                "robust": robust,
+                "verdict": verdict,
+            }
+        )
         detail[method] = Decision(
-            method=method, baseline=best_id, verdict=verdict,
-            rows=pd.DataFrame([rows[-1]]), folds=folds,
+            method=method,
+            baseline=best_id,
+            verdict=verdict,
+            rows=pd.DataFrame([rows[-1]]),
+            folds=folds,
         )
 
     frame = pd.DataFrame(rows).set_index("method") if rows else pd.DataFrame()
@@ -643,6 +697,7 @@ def decision_table(
 # --------------------------------------------------------------------------- #
 # The report object
 # --------------------------------------------------------------------------- #
+
 
 @dataclass
 class Report:
@@ -664,7 +719,9 @@ class Report:
         written: dict[str, Path] = {}
 
         manifest_path = directory / "manifest.json"
-        manifest_path.write_text(json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8")
+        manifest_path.write_text(
+            json.dumps(self.manifest, indent=2) + "\n", encoding="utf-8"
+        )
         written["manifest"] = manifest_path
 
         tables = {"outcomes": self.outcomes, "decisions": self.decisions}
@@ -721,11 +778,19 @@ def build_report(
     if missing:
         raise ValueError(f"report needs every method; missing {missing}")
     outcomes = outcome_table(
-        results, rf=rf, cost_levels=cost_levels, headline_bps=headline_bps, bootstrap=bootstrap
+        results,
+        rf=rf,
+        cost_levels=cost_levels,
+        headline_bps=headline_bps,
+        bootstrap=bootstrap,
     )
     decisions, detail = decision_table(
-        results, outcomes, rf=rf, headline_bps=headline_bps,
-        cost_levels=cost_levels, family_size=family_size,
+        results,
+        outcomes,
+        rf=rf,
+        headline_bps=headline_bps,
+        cost_levels=cost_levels,
+        family_size=family_size,
     )
     folds = {method: decision.folds for method, decision in detail.items()}
     calibration = (
@@ -801,6 +866,7 @@ def build_report(
 # --------------------------------------------------------------------------- #
 # Rendering
 # --------------------------------------------------------------------------- #
+
 
 def _fmt(value: object, digits: int = PRINTED_DECIMALS) -> str:
     if value is None:
@@ -892,7 +958,10 @@ def _render(report: Report) -> str:
             # method that trails at low cost and leads at high cost is not
             # "break-even at 50 bps", and calling it that would misdescribe which
             # side of the comparison it is on. B5 is exactly that method here.
-            best_values = {c: float(outcomes.loc[best_id, f"net_sharpe_{c}bps"]) for c in cost_levels}
+            best_values = {
+                c: float(outcomes.loc[best_id, f"net_sharpe_{c}bps"])
+                for c in cost_levels
+            }
             own = {c: float(row[f"net_sharpe_{c}bps"]) for c in cost_levels}
             above = [c for c in cost_levels if own[c] > best_values[c]]
             ahead = ", ".join(str(c) for c in above) if above else "never"
@@ -906,7 +975,9 @@ def _render(report: Report) -> str:
     violations: list[str] = []
     for method, row in outcomes.iterrows():
         series = [float(row[f"net_sharpe_{c}bps"]) for c in cost_levels]
-        for left, right, low_c, high_c in zip(series, series[1:], cost_levels, cost_levels[1:]):
+        for left, right, low_c, high_c in zip(
+            series, series[1:], cost_levels, cost_levels[1:]
+        ):
             if right > left + 1e-12:
                 violations.append(f"`{method}` rises from {low_c} to {high_c} bps")
     lines.append(
@@ -919,7 +990,9 @@ def _render(report: Report) -> str:
     # -- secondary diagnostics ---------------------------------------------- #
     lines.append("## 3. Secondary diagnostics (protocol §3, §14.1)")
     lines.append("")
-    lines.append("| Method | Skew | Kurtosis | Lag-1 autocorr | Mean monthly net excess | Rebalances | Folds |")
+    lines.append(
+        "| Method | Skew | Kurtosis | Lag-1 autocorr | Mean monthly net excess | Rebalances | Folds |"
+    )
     lines.append("|---|---|---|---|---|---|---|")
     for method, row in outcomes.iterrows():
         lines.append(
@@ -941,7 +1014,11 @@ def _render(report: Report) -> str:
             "are against it."
         )
         lines.append("")
-        lines.append("| Clause | Requirement | " + " | ".join(f"`{m}`" for m in decisions.index) + " |")
+        lines.append(
+            "| Clause | Requirement | "
+            + " | ".join(f"`{m}`" for m in decisions.index)
+            + " |"
+        )
         lines.append("|---|---" + "|---" * len(decisions) + "|")
         first = decisions.iloc[0]
 
@@ -1014,18 +1091,23 @@ def _render(report: Report) -> str:
         lines.append(
             "| §6.1 statistical | PSR **and** DSR | "
             + " | ".join(
-                ("PASS" if r["statistical"] else "FAIL") for _, r in decisions.iterrows()
+                ("PASS" if r["statistical"] else "FAIL")
+                for _, r in decisions.iterrows()
             )
             + " |"
         )
         lines.append(
             "| §6.2 material | all three clauses | "
-            + " | ".join(("PASS" if r["material"] else "FAIL") for _, r in decisions.iterrows())
+            + " | ".join(
+                ("PASS" if r["material"] else "FAIL") for _, r in decisions.iterrows()
+            )
             + " |"
         )
         lines.append(
             "| §6.3 robust | all three clauses | "
-            + " | ".join(("PASS" if r["robust"] else "FAIL") for _, r in decisions.iterrows())
+            + " | ".join(
+                ("PASS" if r["robust"] else "FAIL") for _, r in decisions.iterrows()
+            )
             + " |"
         )
         lines.append(
@@ -1038,7 +1120,9 @@ def _render(report: Report) -> str:
     # -- calibration ---------------------------------------------------------- #
     if report.calibration is not None and len(report.calibration):
         frame = report.calibration
-        lines.append("## 5. Calibration of next-month return intervals (protocol §3, spec §7.8)")
+        lines.append(
+            "## 5. Calibration of next-month return intervals (protocol §3, spec §7.8)"
+        )
         lines.append("")
         lines.append(
             "Target coverage 80–100% at the stated interval level. **Reading (F24):** the "
@@ -1049,7 +1133,9 @@ def _render(report: Report) -> str:
             "of §7.8 is not implemented."
         )
         lines.append("")
-        lines.append("| Method | Window | Level | Months evaluated | Coverage | Hits | In target |")
+        lines.append(
+            "| Method | Window | Level | Months evaluated | Coverage | Hits | In target |"
+        )
         lines.append("|---|---|---|---|---|---|---|")
         for method, row in frame.iterrows():
             lines.append(
@@ -1066,7 +1152,9 @@ def _render(report: Report) -> str:
         baseline = str(decisions.loc[method, "baseline"])
         lines.append(f"### `{method}` vs best baseline `{baseline}`")
         lines.append("")
-        lines.append("| Fold | Months | Net Sharpe | Baseline | Advantage (Sharpe) | Advantage (mean monthly return) |")
+        lines.append(
+            "| Fold | Months | Net Sharpe | Baseline | Advantage (Sharpe) | Advantage (mean monthly return) |"
+        )
         lines.append("|---|---|---|---|---|---|")
         for _, row in frame.iterrows():
             lines.append(
@@ -1091,7 +1179,9 @@ def _render(report: Report) -> str:
             "paired difference. No registration is amended and the DSR family size stays `N = 1`."
         )
         lines.append("")
-        lines.append("| Candidate | Baseline | Paired months | rho | Mean paired difference | SE of difference |")
+        lines.append(
+            "| Candidate | Baseline | Paired months | rho | Mean paired difference | SE of difference |"
+        )
         lines.append("|---|---|---|---|---|---|")
         for method, row in frame.iterrows():
             lines.append(
@@ -1102,7 +1192,9 @@ def _render(report: Report) -> str:
         lines.append("")
 
     # -- honest limitations -------------------------------------------------- #
-    lines.append("## 8. Limitations, deviations, and open items (protocol §14.1 items 8–9)")
+    lines.append(
+        "## 8. Limitations, deviations, and open items (protocol §14.1 items 8–9)"
+    )
     lines.append("")
     for note in report.notes:
         lines.append(f"- {note}")

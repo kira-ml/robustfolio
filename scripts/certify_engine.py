@@ -63,11 +63,19 @@ def summarise(result) -> dict:
         "worst_violation": float(violation.max()),
         "cond_min": None if cond is None else float(cond.min()),
         "cond_max": None if cond is None else float(cond.max()),
-        "formulations": {str(k): int(v) for k, v in
-                         diagnostics["formulation"].value_counts().items()},
-        "max_solver_iterations": None if iterations.isna().all() else int(iterations.max()),
-        "solver_statuses": {str(k): int(v) for k, v in
-                            diagnostics["solver_status"].fillna("none").value_counts().items()},
+        "formulations": {
+            str(k): int(v) for k, v in diagnostics["formulation"].value_counts().items()
+        },
+        "max_solver_iterations": None
+        if iterations.isna().all()
+        else int(iterations.max()),
+        "solver_statuses": {
+            str(k): int(v)
+            for k, v in diagnostics["solver_status"]
+            .fillna("none")
+            .value_counts()
+            .items()
+        },
     }
 
 
@@ -89,69 +97,127 @@ def main() -> int:
             failures.append({"method": method, "error": str(exc)})
 
     elapsed = time.time() - started
-    solves = sum(entry["rebalances"] for entry in summaries)
+    rebalances_certified = sum(entry["rebalances"] for entry in summaries)
+    optimizer_constructions = sum(
+        entry["rebalances"]
+        for entry in summaries
+        if entry["method"] != "B1"  # B1 is arithmetic, not an optimiser
+    )
+    convex_solver_solves = sum(
+        entry["rebalances"]
+        for entry in summaries
+        if entry["method"] in {"B3", "B4", "B5", "M1", "M2"}
+    )
 
     # --- structural checks ------------------------------------------------- #
     problems: list[str] = []
     if not failures:
         for entry in summaries:
             if entry["rebalances"] != EXPECTED_REBALANCES:
-                problems.append(f"{entry['method']}: {entry['rebalances']} rebalances, "
-                                f"expected {EXPECTED_REBALANCES} (protocol §13.1)")
+                problems.append(
+                    f"{entry['method']}: {entry['rebalances']} rebalances, "
+                    f"expected {EXPECTED_REBALANCES} (protocol §13.1)"
+                )
             if entry["folds"] != EXPECTED_FOLDS:
-                problems.append(f"{entry['method']}: {entry['folds']} folds, "
-                                f"expected {EXPECTED_FOLDS} (protocol §13.1)")
+                problems.append(
+                    f"{entry['method']}: {entry['folds']} folds, "
+                    f"expected {EXPECTED_FOLDS} (protocol §13.1)"
+                )
             if entry["first_rebalance"] != summaries[0]["first_rebalance"]:
-                problems.append(f"{entry['method']}: first rebalance "
-                                f"{entry['first_rebalance']} disagrees with "
-                                f"{summaries[0]['first_rebalance']}")
+                problems.append(
+                    f"{entry['method']}: first rebalance "
+                    f"{entry['first_rebalance']} disagrees with "
+                    f"{summaries[0]['first_rebalance']}"
+                )
             if entry["last_rebalance"] != summaries[0]["last_rebalance"]:
-                problems.append(f"{entry['method']}: last rebalance "
-                                f"{entry['last_rebalance']} disagrees with "
-                                f"{summaries[0]['last_rebalance']}")
+                problems.append(
+                    f"{entry['method']}: last rebalance "
+                    f"{entry['last_rebalance']} disagrees with "
+                    f"{summaries[0]['last_rebalance']}"
+                )
             if entry["n_over_acceptance"]:
-                problems.append(f"{entry['method']}: {entry['n_over_acceptance']} "
-                                f"rebalances over the acceptance tolerance")
+                problems.append(
+                    f"{entry['method']}: {entry['n_over_acceptance']} "
+                    f"rebalances over the acceptance tolerance"
+                )
 
     print(f"snapshot      : {args.snapshot}")
-    print(f"acceptance    : residual and violation <= {optimize.ACCEPT_TOL:.0e} (spec 5.6)")
-    print(f"solver        : cvxpy + CLARABEL, all tolerances {optimize.SOLVER_TOL:.0e} (finding F17)")
-    print(f"solves        : {solves} certified in {elapsed:.1f}s")
+    print(
+        f"acceptance    : residual and violation <= {optimize.ACCEPT_TOL:.0e} (spec 5.6)"
+    )
+    print(
+        f"solver        : cvxpy + CLARABEL, all tolerances {optimize.SOLVER_TOL:.0e} (finding F17)"
+    )
+    print(f"rebalances    : {rebalances_certified} certified in {elapsed:.1f}s")
+    print(
+        f"constructions : {optimizer_constructions} optimizer constructions "
+        f"({convex_solver_solves} convex QP, "
+        f"{optimizer_constructions - convex_solver_solves} risk-parity, "
+        f"{rebalances_certified - optimizer_constructions} arithmetic)"
+    )
     print()
 
-    header = ("method", "rebalances", "folds", "universe", "worst residual", "at",
-              "worst viol", "iters", "over")
+    header = (
+        "method",
+        "rebalances",
+        "folds",
+        "universe",
+        "worst residual",
+        "at",
+        "worst viol",
+        "iters",
+        "over",
+    )
     print("%-7s%11s%7s%10s%16s%13s%12s%7s%6s" % header)
     for entry in summaries:
-        print("%-7s%11d%7d%10s%16.3e%13s%12.3e%7s%6d"
-              % (entry["method"], entry["rebalances"], entry["folds"],
-                 f"{entry['universe_min']}..{entry['universe_max']}",
-                 entry["worst_residual"], entry["worst_residual_at"],
-                 entry["worst_violation"],
-                 "-" if entry["max_solver_iterations"] is None
-                 else entry["max_solver_iterations"],
-                 entry["n_over_acceptance"]))
+        print(
+            "%-7s%11d%7d%10s%16.3e%13s%12.3e%7s%6d"
+            % (
+                entry["method"],
+                entry["rebalances"],
+                entry["folds"],
+                f"{entry['universe_min']}..{entry['universe_max']}",
+                entry["worst_residual"],
+                entry["worst_residual_at"],
+                entry["worst_violation"],
+                "-"
+                if entry["max_solver_iterations"] is None
+                else entry["max_solver_iterations"],
+                entry["n_over_acceptance"],
+            )
+        )
     print()
 
     for entry in summaries:
-        condition = ("cond n/a" if entry["cond_min"] is None
-                     else f"cond {entry['cond_min']:.2e}..{entry['cond_max']:.2e}")
-        print(f"  {entry['method']}: {entry['formulations']}  "
-              f"solver said {entry['solver_statuses']}  {condition}")
+        condition = (
+            "cond n/a"
+            if entry["cond_min"] is None
+            else f"cond {entry['cond_min']:.2e}..{entry['cond_max']:.2e}"
+        )
+        print(
+            f"  {entry['method']}: {entry['formulations']}  "
+            f"solver said {entry['solver_statuses']}  {condition}"
+        )
 
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(
-            json.dumps({
-                "snapshot": args.snapshot,
-                "acceptance_tolerance": optimize.ACCEPT_TOL,
-                "solver_tolerance": optimize.SOLVER_TOL,
-                "elapsed_seconds": elapsed,
-                "solves": solves,
-                "methods": summaries,
-                "structural_problems": problems,
-                "failures": failures,
-            }, indent=2) + "\n",
+            json.dumps(
+                {
+                    "snapshot": args.snapshot,
+                    "acceptance_tolerance": optimize.ACCEPT_TOL,
+                    "solver_tolerance": optimize.SOLVER_TOL,
+                    "elapsed_seconds": elapsed,
+                    "rebalances_certified": rebalances_certified,
+                    "optimizer_constructions": optimizer_constructions,
+                    "convex_solver_solves": convex_solver_solves,
+                    "methods": summaries,
+                    "structural_problems": problems,
+                    "failures": failures,
+                },
+                indent=2,
+            )
+            + "\n",
             encoding="utf-8",
         )
         print(f"\nwrote {args.json}")

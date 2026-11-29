@@ -1,0 +1,79 @@
+{
+  "status": "EXPLORATORY - same data, post-hoc reading; not a confirmatory test",
+  "bar": 0.2,
+  "n_months": 168,
+  "reps": 2000,
+  "mean_block": 6.0,
+  "seed": 20261017,
+  "comparator": {
+    "best": "B3",
+    "best_sr": 0.7895830424472191,
+    "second": "B5",
+    "second_sr": 0.7843176353597794,
+    "margin": 0.005265407087439722
+  },
+  "methods": {
+    "M1": {
+      "method": "M1",
+      "baseline": "B3",
+      "n": 168,
+      "rho": 0.9844702714901259,
+      "candidate_net_sharpe": 0.7865614314692208,
+      "baseline_net_sharpe": 0.7895830424472191,
+      "point_delta_sr": -0.003021610977998357,
+      "ci90_low": -0.09625386880174953,
+      "ci90_high": 0.0807023037949455,
+      "ci95_low": -0.11542423408118706,
+      "ci95_high": 0.0943690390634241,
+      "p_positive": 0.492,
+      "p_one_sided": 0.508,
+      "p_exceeds_bar": 0.0,
+      "equivalence": "NOT_MATERIAL",
+      "psr_registered": 0.4958173080663001,
+      "psr_required_delta": 0.47403677702423425,
+      "psr_mde_80": 0.7165868802680623,
+      "psr_power_at_bar": 0.15567677193305096,
+      "psr_power_at_bar_simulated": 0.1905,
+      "dsr_p": {
+        "1": 0.0031736528845173195,
+        "2": 0.0111351455309312,
+        "7": 0.061073655731952115
+      },
+      "fold_min_delta": -0.014388081107419515,
+      "fold_max_delta": 0.014000900673784122,
+      "leave_one_out_positive": 3,
+      "folds_total": 14
+    },
+    "M2": {
+      "method": "M2",
+      "baseline": "B3",
+      "n": 168,
+      "rho": 0.985653257762989,
+      "candidate_net_sharpe": 0.8534689284363361,
+      "baseline_net_sharpe": 0.7895830424472191,
+      "point_delta_sr": 0.06388588598911682,
+      "ci90_low": -0.012103963103024074,
+      "ci90_high": 0.14697869488555487,
+      "ci95_low": -0.024171825846732546,
+      "ci95_high": 0.15972568095054568,
+      "p_positive": 0.9165,
+      "p_one_sided": 0.0835,
+      "p_exceeds_bar": 0.0035,
+      "equivalence": "NOT_MATERIAL",
+      "psr_registered": 0.5868863649908806,
+      "psr_required_delta": 0.47864447223961887,
+      "psr_mde_80": 0.7235521920321529,
+      "psr_power_at_bar": 0.1521815383016789,
+      "psr_power_at_bar_simulated": 0.241,
+      "dsr_p": {
+        "1": 0.0016788896902419914,
+        "2": 0.006321877749986493,
+        "7": 0.03913032487958912
+      },
+      "fold_min_delta": 0.029104085258317758,
+      "fold_max_delta": 0.10184808887345376,
+      "leave_one_out_positive": 14,
+      "folds_total": 14
+    }
+  }
+}

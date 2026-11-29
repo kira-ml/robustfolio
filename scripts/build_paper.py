@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+﻿#!/usr/bin/env python
 """Build the working paper and the LinkedIn carousel, with Typst.
 
 The paper and the carousel are second renderings of numbers that already exist in
@@ -20,15 +20,25 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
+
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import make_onepager as page  # noqa: E402  (path is set above)
 
-PUBLISHED = ROOT / "docs" / "published-run"
+_FROZEN = ROOT / "docs" / "published-run"
+_LAGGED = ROOT / "docs" / "published-run-lagged"
+_DEFAULT = _LAGGED if (_LAGGED / "paired_inference.json").exists() else _FROZEN
+PUBLISHED = (
+    Path(os.environ["ROBUSTFOLIO_RUN"])
+    if os.environ.get("ROBUSTFOLIO_RUN")
+    else _DEFAULT
+)
 PAIRED_JSON = PUBLISHED / "paired_inference.json"
 CAP_SWEEP_JSON = PUBLISHED / "cap_sweep.json"
 COUNTRY_DIR = PUBLISHED / "country-sample"
@@ -71,6 +81,13 @@ SOURCED_FACTS = (
     ("paired-mde-980", 0.134, "notes/power_and_effective_bets_2026-10-17.md"),
     ("paired-mde-950", 0.212, "notes/power_and_effective_bets_2026-10-17.md"),
     ("fold-null-rate", 0.212, "notes/power_and_effective_bets_2026-10-17.md"),
+    ("fold-share-null-median", "0.72", "notes/fold_null_calibration_2026-11-28.md"),
+    ("fold-share-null-exceed", "80.6%", "notes/fold_null_calibration_2026-11-28.md"),
+    (
+        "fold-share-null-percentile",
+        "31st percentile",
+        "notes/fold_null_calibration_2026-11-28.md",
+    ),
     ("kkt-worst", "1.49e-11", "README.md"),
     ("kkt-bar", "1e-7", "README.md"),
     ("blas-diff", "4.163e-17", "docs/decision_log.md"),
@@ -105,23 +122,73 @@ def _lit(value) -> str:
 
 def _count_assets() -> int:
     """The universe size, counted from the candidate list rather than typed."""
-    lines = [line for line in UNIVERSE_CSV.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [
+        line
+        for line in UNIVERSE_CSV.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     return len(lines) - 1
 
 
-def numbers_module(outcomes, decisions, n_assets: int) -> str:
+def _fold_stats(path: Path) -> dict:
+    """Both concentration definitions for one published fold table.
+
+    The registered definition is the net total over all folds, including
+    negative folds. The positive-only share is a diagnostic: it answers
+    "among the winning folds, is one dominant?" rather than "is the total
+    advantage concentrated?" Both are written into ``numbers.typ`` so the prose
+    cannot quote one while the reader computes the other.
+    """
+    frame = pd.read_csv(path)
+    if "advantage_return" not in frame.columns:
+        raise ValueError(f"{path} has no advantage_return column")
+    values = pd.to_numeric(frame["advantage_return"], errors="coerce").dropna()
+    total = float(values.sum())
+    positives = values[values > 0.0]
+    positive_total = float(positives.sum())
+    return {
+        "positive": int((values > 0.0).sum()),
+        "negative": int((values < 0.0).sum()),
+        "net_share": float(values.max() / total) if total > 0.0 else float("nan"),
+        "positive_share": (
+            float(positives.max() / positive_total)
+            if positive_total > 0.0
+            else float("nan")
+        ),
+    }
+
+
+def numbers_module(
+    outcomes,
+    decisions,
+    n_assets: int,
+    *,
+    fold_stats: dict[str, dict] | None = None,
+) -> str:
     """The whole of ``numbers.typ``: every measurement the paper can print."""
     headline = int(outcomes["headline_cost_bps"].iloc[0])
     n_methods = len(outcomes)
     months = int(outcomes["rebalances"].iloc[0])
     folds = int(outcomes["folds"].iloc[0])
     best = str(decisions["baseline"].iloc[0])
+    # The paper previously multiplied methods by rebalances and called the
+    # product "solves". B1 is arithmetic and B2 is a coordinate-descent risk
+    # parity, not a convex QP. Count the three objects separately (finding F36).
+    solver_methods = {"B3", "B4", "B5", "M1", "M2"}
+    n_convex_methods = sum(1 for method in outcomes.index if method in solver_methods)
+    n_optimizer_methods = sum(1 for method in outcomes.index if method != "B1")
 
-    missing = [f"net_sharpe_{c}bps" for c in COSTS if f"net_sharpe_{c}bps" not in outcomes.columns]
+    missing = [
+        f"net_sharpe_{c}bps"
+        for c in COSTS
+        if f"net_sharpe_{c}bps" not in outcomes.columns
+    ]
     if missing:
         raise ValueError(f"the sweep columns are not in outcomes.csv: {missing}")
 
-    order = sorted(outcomes.index, key=lambda m: float(outcomes.loc[m, "net_sharpe"]), reverse=True)
+    order = sorted(
+        outcomes.index, key=lambda m: float(outcomes.loc[m, "net_sharpe"]), reverse=True
+    )
     rows = [
         {
             "id": m,
@@ -137,7 +204,7 @@ def numbers_module(outcomes, decisions, n_assets: int) -> str:
     ]
 
     lines = [
-        "// Generated by scripts/build_paper.py from docs/published-run/*.csv.",
+        f"// Generated by scripts/build_paper.py from docs/{PUBLISHED.name}/*.csv.",
         "// Do not edit. Every measurement the paper quotes is written here once,",
         "// so the prose cannot disagree with the tables it is derived from.",
         "",
@@ -146,7 +213,9 @@ def numbers_module(outcomes, decisions, n_assets: int) -> str:
         f"#let n-methods = {n_methods}",
         f"#let n-months = {months}",
         f"#let n-folds = {folds}",
-        f"#let n-solves = {n_methods * months}",
+        f"#let n-rebalances = {n_methods * months}",
+        f"#let n-constructions = {n_optimizer_methods * months}",
+        f"#let n-solves = {n_convex_methods * months}",
         f"#let n-cost-levels = {len(COSTS)}",
         f"#let cost-levels = ({', '.join(str(c) for c in COSTS)})",
         f"#let ci-level = {int(round(float(outcomes['net_sharpe_ci_level'].iloc[0]) * 100))}",
@@ -162,9 +231,21 @@ def numbers_module(outcomes, decisions, n_assets: int) -> str:
         f"#let folds-required = {int(decisions['folds_required'].iloc[0])}",
         f'#let best = "{best}"',
         "",
+    ]
+    if fold_stats:
+        for method, stats in fold_stats.items():
+            lines += [
+                f"#let fold-{method.lower()} = (",
+                f"  positive: {stats['positive']},",
+                f"  negative: {stats['negative']},",
+                f"  net-share: {_num(stats['net_share']) if pd.notna(stats['net_share']) else 'float.nan'},",
+                f"  positive-share: {_num(stats['positive_share']) if pd.notna(stats['positive_share']) else 'float.nan'},",
+                ")",
+            ]
+        lines.append("")
+    lines += [
         "#let rows = (",
     ]
-
     for row in rows:
         sweep = ", ".join(_num(value) for value in row["sweep"])
         lines += [
@@ -181,6 +262,21 @@ def numbers_module(outcomes, decisions, n_assets: int) -> str:
         ]
     lines += ["  )", ""]
 
+    baseline_ids = [m for m in outcomes.index if m.startswith("B")]
+    lines.append("#let cost-specific = (")
+    for cost in COSTS:
+        sub = outcomes.loc[baseline_ids, f"net_sharpe_{cost}bps"].astype(float)
+        best = str(sub.idxmax())
+        lines += [
+            "  (",
+            f"    cost: {cost},",
+            f'    best: "{best}",',
+            f"    m1-gap: {_num(float(outcomes.loc['M1', f'net_sharpe_{cost}bps']) - float(sub.loc[best]))},",
+            f"    m2-gap: {_num(float(outcomes.loc['M2', f'net_sharpe_{cost}bps']) - float(sub.loc[best]))},",
+            "  ),",
+        ]
+    lines += [")", ""]
+
     gate_keys = ("psr", "dsr", "gap", "turnover", "drawdown", "cost", "folds", "share")
     lines.append("#let verdicts = (")
     for method in decisions.index:
@@ -195,7 +291,9 @@ def numbers_module(outcomes, decisions, n_assets: int) -> str:
             "folds": bool(record["pass_folds"]),
             "share": bool(record["pass_fold_share"]),
         }
-        gate_text = ", ".join(f"{key}: {'true' if gates[key] else 'false'}" for key in gate_keys)
+        gate_text = ", ".join(
+            f"{key}: {'true' if gates[key] else 'false'}" for key in gate_keys
+        )
         gap = float(record["sharpe_gap"])
         sweep_gaps = [
             float(outcomes.loc[method, f"net_sharpe_{c}bps"])
@@ -239,7 +337,7 @@ def paired_module(payload: dict) -> str:
     full-precision value with its own ``fmt`` helper.
     """
     lines = [
-        "// Generated by scripts/build_paper.py from docs/published-run/paired_inference.json.",
+        f"// Generated by scripts/build_paper.py from docs/{PUBLISHED.name}/paired_inference.json.",
         "// Do not edit. The carousel formats these values; it does not type them.",
         "",
         "#let paired = (",
@@ -266,7 +364,7 @@ def paired_module(payload: dict) -> str:
             f"      candidate-sr: {_num(row['candidate_net_sharpe'])},",
             f"      baseline-sr: {_num(row['baseline_net_sharpe'])},",
             f"      dsr: (n1: {_num(dsr['1'])}, n2: {_num(dsr['2'])}, n7: {_num(dsr['7'])}),",
-            f"      folds-positive: {int(row['folds_positive'])},",
+            f"      leave-one-out-positive: {int(row['leave_one_out_positive'])},",
             f"      folds-total: {int(row['folds_total'])},",
             f"      fold-min: {_num(row['fold_min_delta'])},",
             f"      fold-max: {_num(row['fold_max_delta'])},",
@@ -296,10 +394,14 @@ def cap_sweep_module(records: list[dict]) -> str:
     """
 
     def rows_for(method: str, *, with_delta: bool) -> list[dict]:
-        return [row for row in records if row.get("method") == method and row.get("status") == "ok"]
+        return [
+            row
+            for row in records
+            if row.get("method") == method and row.get("status") == "ok"
+        ]
 
     lines = [
-        "// Generated by scripts/build_paper.py from docs/published-run/cap_sweep.json.",
+        f"// Generated by scripts/build_paper.py from docs/{PUBLISHED.name}/cap_sweep.json.",
         "// Do not edit. The carousel formats these values; it does not type them.",
         "",
         "#let cap-sweep = (",
@@ -332,9 +434,13 @@ def cap_sweep_module(records: list[dict]) -> str:
         ]
     lines.append("  ),")
     failed = [
-        row["w_max"] for row in records if row.get("method") == "B5" and row.get("status") != "ok"
+        row["w_max"]
+        for row in records
+        if row.get("method") == "B5" and row.get("status") != "ok"
     ]
-    lines.append("  b5-incomplete: (" + ", ".join(_num(value) for value in failed) + "),")
+    lines.append(
+        "  b5-incomplete: (" + ", ".join(_num(value) for value in failed) + "),"
+    )
     lines += [")", ""]
     return "\n".join(lines)
 
@@ -348,7 +454,7 @@ def _count_country_assets() -> int:
     return len(lines) - 1
 
 
-def country_module(outcomes, decisions) -> str:
+def country_module(outcomes, decisions, margin: dict | None = None) -> str:
     """The new-sample values the paper and carousel quote, as a Typst dictionary."""
     n_months = int(outcomes["rebalances"].iloc[0])
     n_folds = int(outcomes["folds"].iloc[0])
@@ -359,7 +465,7 @@ def country_module(outcomes, decisions) -> str:
         reverse=True,
     )
     lines = [
-        "// Generated by scripts/build_paper.py from docs/published-run/country-sample/.",
+        f"// Generated by scripts/build_paper.py from docs/{PUBLISHED.name}/country-sample/.",
         "// Do not edit. The paper and carousel format these values.",
         "",
         "#let country = (",
@@ -395,6 +501,98 @@ def country_module(outcomes, decisions) -> str:
             f"      folds-won: {int(record['folds_won'])},",
             f"      folds-required: {int(record['folds_required'])},",
             f'      verdict: "{record["verdict"]}",',
+            "    ),",
+        ]
+    lines += ["  ),"]
+    if margin:
+        lines += [
+            "  comparator: (",
+            f'    best: "{margin["best"]}",',
+            f'    second: "{margin["second"]}",',
+            f"    margin: {_num(margin['margin'])},",
+            f"    low: {_num(margin['ci90_low'])},",
+            f"    high: {_num(margin['ci90_high'])},",
+            f"    p-positive: {_num(margin['p_positive'])},",
+            "  ),",
+        ]
+    lines += [")", ""]
+    return "\n".join(lines)
+
+
+def reliability_module(oc: dict, comparator: dict) -> str:
+    """The decision-reliability numbers: rule operating characteristics and
+    comparator sensitivity.
+
+    Both payloads are produced by scripts that read the published run, not by
+    hand. The paper interpolates them; it does not type them.
+    """
+    bar_row = next(
+        row for row in oc["targets"] if abs(row["target_gap"] - oc["bar"]) < 1e-12
+    )
+    null_row = next(row for row in oc["targets"] if abs(row["target_gap"]) < 1e-12)
+    lines = [
+        f"// Generated by scripts/build_paper.py from docs/{PUBLISHED.name}/.",
+        "// Do not edit. Operating characteristics and comparator sensitivity.",
+        "",
+        "#let oc = (",
+        f"  reps: {int(oc['reps'])},",
+        f"  seed: {int(oc['seed'])},",
+        f"  bar: {_num(oc['bar'])},",
+        f'  candidate: "{oc["candidate"]}",',
+        f'  baseline: "{oc["baseline"]}",',
+        f"  null-success: {int(null_row['n_success'])},",
+        f"  null-partial: {int(null_row['n_partial'])},",
+        f"  bar-success: {int(bar_row['n_success'])},",
+        f"  bar-psr-count: {int(round(bar_row['psr_pass'] * oc['reps']))},",
+        f"  bar-psr: {_num(bar_row['psr_pass'])},",
+        f"  bar-gap: {_num(bar_row['gap_pass'])},",
+        f"  bar-folds: {_num(bar_row['folds_pass'])},",
+        f"  bar-share: {_num(bar_row['share_pass'])},",
+        f"  mde80: {_num(oc['mde80']) if oc.get('mde80') is not None else 'float.nan'},",
+        "  points: (",
+    ]
+    for row in oc["targets"]:
+        lines += [
+            "    (",
+            f"      target: {_num(row['target_gap'])},",
+            f"      psr: {_num(row['psr_pass'])},",
+            f"      dsr: {_num(row['dsr_pass'])},",
+            f"      gap: {_num(row['gap_pass'])},",
+            f"      cost: {_num(row['cost_pass'])},",
+            f"      folds: {_num(row['folds_pass'])},",
+            f"      share: {_num(row['share_pass'])},",
+            f"      success: {_num(row['success'])},",
+            f"      partial: {_num(row['partial'])},",
+            "    ),",
+        ]
+    lines += ["  ),", ")", ""]
+
+    margin = comparator["margin"]
+    lines += [
+        "#let comparator-sensitivity = (",
+        f'  selected: "{comparator["selected_comparator"]}",',
+        f'  best: "{margin["best"]}",',
+        f'  second: "{margin["second"]}",',
+        f"  margin: {_num(margin['margin'])},",
+        f"  low: {_num(margin['ci90_low'])},",
+        f"  high: {_num(margin['ci90_high'])},",
+        f"  p-positive: {_num(margin['p_positive'])},",
+        "  rows: (",
+    ]
+    for row in comparator["rows"]:
+        lines += [
+            "    (",
+            f'      candidate: "{row["candidate"]}",',
+            f'      baseline: "{row["baseline"]}",',
+            f"      psr: {_num(row['psr'])},",
+            f"      gap: {_num(row['sharpe_gap'])},",
+            f"      turnover: {_num(row['turnover_ratio'])},",
+            f"      folds: {int(row['folds_won'])},",
+            f"      folds-total: {int(row['folds_total'])},",
+            f"      share: {_num(row['max_fold_share'])},",
+            f'      binding: "{", ".join(row["binding_gates"])}",',
+            f'      protocol: "{row["verdict_protocol"]}",',
+            f'      legacy: "{row["verdict_legacy"]}",',
             "    ),",
         ]
     lines += ["  ),", ")", ""]
@@ -446,7 +644,9 @@ def draw_figure(data: dict, path: Path) -> None:
         zorder=0,
     )
     for edge in (reference, reference + gap):
-        ax.axvline(edge, color="#8c8c8c", linewidth=0.7, linestyle=(0, (2, 2)), zorder=1)
+        ax.axvline(
+            edge, color="#8c8c8c", linewidth=0.7, linestyle=(0, (2, 2)), zorder=1
+        )
 
     for index, row in enumerate(rows):
         is_treatment = row["method"] in {"M1", "M2"}
@@ -477,7 +677,9 @@ def draw_figure(data: dict, path: Path) -> None:
 
     ax.set_ylim(len(rows) - 0.5, -0.5)
     ax.set_xlim(-0.30, 1.45)
-    ax.set_xlabel("Net excess Sharpe (10 bps one-way cost)", fontsize=8.5, color=ink, labelpad=4)
+    ax.set_xlabel(
+        "Net excess Sharpe (10 bps one-way cost)", fontsize=8.5, color=ink, labelpad=4
+    )
     ax.tick_params(axis="x", labelsize=8.0, colors=muted, length=2.5, width=0.6)
     ax.tick_params(axis="y", length=0, pad=6)
 
@@ -515,9 +717,14 @@ def _write_numbers() -> Path:
     """Write the paper's interpolated numbers for whichever document needs them."""
     outcomes = page._read_table(PUBLISHED / "outcomes.csv")
     decisions = page._read_table(PUBLISHED / "decisions.csv")
+    fold_stats = {
+        method: _fold_stats(PUBLISHED / f"folds_{method}.csv")
+        for method in ("M1", "M2")
+        if (PUBLISHED / f"folds_{method}.csv").exists()
+    }
     path = GENERATED / "numbers.typ"
     path.write_text(
-        numbers_module(outcomes, decisions, _count_assets()),
+        numbers_module(outcomes, decisions, _count_assets(), fold_stats=fold_stats),
         encoding="utf-8",
         newline="\n",
     )
@@ -527,8 +734,47 @@ def _write_numbers() -> Path:
 def _write_country() -> Path:
     outcomes = page._read_table(COUNTRY_DIR / "outcomes.csv")
     decisions = page._read_table(COUNTRY_DIR / "decisions.csv")
+    margin_path = COUNTRY_DIR / "comparator_margin.json"
+    margin = (
+        json.loads(margin_path.read_text(encoding="utf-8"))["margin"]
+        if margin_path.exists()
+        else None
+    )
     path = GENERATED / "country.typ"
-    path.write_text(country_module(outcomes, decisions), encoding="utf-8", newline="\n")
+    path.write_text(
+        country_module(outcomes, decisions, margin), encoding="utf-8", newline="\n"
+    )
+    return path
+
+
+def _write_cap_sweep() -> Path:
+    """Write ``cap_sweep.typ`` from the committed diagnostic JSON."""
+    records = json.loads(CAP_SWEEP_JSON.read_text(encoding="utf-8"))
+    path = GENERATED / "cap_sweep.typ"
+    path.write_text(cap_sweep_module(records), encoding="utf-8", newline="\n")
+    return path
+
+
+def _write_reliability() -> Path:
+    """Write the operating-characteristic and comparator tables.
+    The two JSON payloads are committed beside the published run. They are
+    generated by their scripts, not by the paper build; the build only formats
+    them. A missing file is an error rather than a silent omission, because a
+    paper that drops its reliability section without saying so is the failure
+    this section exists to prevent.
+    """
+
+    oc_path = PUBLISHED / "gate_operating_characteristics.json"
+    comparator_path = PUBLISHED / "comparator_sensitivity.json"
+    for path in (oc_path, comparator_path):
+        if not path.exists():
+            raise FileNotFoundError(
+                f"{path} is missing; run its generator before building the paper"
+            )
+    oc = json.loads(oc_path.read_text(encoding="utf-8"))
+    comparator = json.loads(comparator_path.read_text(encoding="utf-8"))
+    path = GENERATED / "reliability.typ"
+    path.write_text(reliability_module(oc, comparator), encoding="utf-8", newline="\n")
     return path
 
 
@@ -557,6 +803,7 @@ def build_carousel(out: Path = DEFAULT_CAROUSEL_OUT) -> tuple[Path, Path, Path]:
     cap.write_text(cap_sweep_module(cap_records), encoding="utf-8", newline="\n")
     _write_numbers()
     _write_country()
+    _write_reliability()
     compile_carousel(out)
     return paired, cap, out
 
@@ -572,6 +819,8 @@ def build(out: Path = DEFAULT_OUT) -> tuple[Path, Path, Path]:
 
     GENERATED.mkdir(parents=True, exist_ok=True)
     numbers = _write_numbers()
+    _write_reliability()
+    _write_cap_sweep()
 
     figure = GENERATED / "intervals.png"
     draw_figure(data, figure)
@@ -605,7 +854,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"wrote {rel}  ({path.stat().st_size:,} bytes)")
 
     try:
-        print(f"paper: {page_count(out)} pages; carousel: {page_count(carousel)} slides")
+        print(
+            f"paper: {page_count(out)} pages; carousel: {page_count(carousel)} slides"
+        )
     except ImportError:  # pragma: no cover - pypdf is in the "paper" extra
         pass
     return 0

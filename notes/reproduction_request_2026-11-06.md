@@ -19,8 +19,8 @@ split and dividends; it is explicitly not a reproduction of the published sample
 The verifier's mutation suite now requires a failure for every exact field, method
 order, count, cost level, ranking, baseline, notice, gate, flag, and verdict.
 
-**Update 2026-11-08 — claim correction.** The country sample is now labeled a
-pre-specified external replication, not a confirmatory test. The protocol file was
+**Update 2026-11-08 — claim correction.** The country sample is now labeled an
+external replication, not a confirmatory test. The protocol file was
 last written after the results, and both were committed together; the repository
 cannot establish that the freeze preceded execution. The correction is recorded in
 [`audit_2026-11-08.md`](audit_2026-11-08.md) and `DEC-20261108-044`. The reviewer is

@@ -50,13 +50,15 @@ def test_public_readme_states_the_correction() -> None:
 
 def test_positioning_uses_the_external_label() -> None:
     text = _read("docs/positioning.md")
-    assert "External replication; protocol dated 2026-11-05" in text
+    assert "External replication" in text
+    assert "protocol freeze not independently verified" in text
     assert "Confirmatory for that sample" not in text
 
 
 def test_paper_does_not_claim_a_confirmatory_country_sample() -> None:
     text = _read("paper/paper.typ")
-    assert "pre-specified external replication" in text
+    assert "external replication" in text
+    assert "pre-specified external replication" not in text
     assert "confirmatory for that sample" not in text.lower()
 
 

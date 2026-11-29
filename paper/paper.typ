@@ -1,6 +1,8 @@
 #import "generated/numbers.typ": *
 #import "generated/paired.typ": paired
 #import "generated/country.typ": country
+#import "generated/reliability.typ": oc, comparator-sensitivity
+#import "generated/cap_sweep.typ": cap-sweep
 
 // ---------------------------------------------------------------------------
 // Formatting helpers. Every number below comes from generated/numbers.typ;
@@ -42,6 +44,8 @@
 #let b3 = rows.filter(r => r.id == best).first()
 #let b5 = rows.filter(r => r.id == "B5").first()
 #let top = rows.first()
+#let m2-loose = cap-sweep.m2.last()
+#let m1-40 = cap-sweep.m1.filter(r => r.cap == 0.4).first()
 
 #let c-b1 = country.rows.filter(r => r.id == "B1").first()
 #let c-b3 = country.rows.filter(r => r.id == "B3").first()
@@ -55,9 +59,9 @@
 // ---------------------------------------------------------------------------
 
 #set document(
-  title: "The benchmark is the binding constraint",
+  title: "Decision reliability in portfolio construction: the benchmark and the gate are the binding constraints",
   author: "Ken Ira Lacson Talingting",
-  keywords: ("pre-registration", "portfolio construction", "reproducibility", "null result"),
+  keywords: ("pre-registration", "decision reliability", "portfolio construction", "reproducibility", "null result"),
 )
 
 #set page(
@@ -108,11 +112,14 @@
 // ---------------------------------------------------------------------------
 
 #align(center)[
-  #text(size: 20pt, weight: "bold")[The benchmark is the binding constraint]
+  #text(size: 20pt, weight: "bold")[Decision reliability in portfolio construction]
+  #v(0.15em)
+  #text(size: 15pt, weight: "bold")[The benchmark and the gate are the binding constraints]
   #v(0.30em)
   #text(size: 11pt)[
-    A registered comparison of seven portfolio constructions, four defences against
-    fooling yourself, and a reproduction claim that was wrong twice
+    A registered comparison of seven portfolio constructions, an
+    operating-characteristic audit of its decision rule, and a reproduction claim
+    that was wrong twice
   ]
   #v(0.95em)
   #text(size: 10pt)[Ken Ira Lacson Talingting]
@@ -137,7 +144,9 @@
   completeness. The description
   this work asks to be held to is _pre-registered, mechanically evaluated,
   non-confirmatory_. Net *excess* Sharpe only, at stated costs, with intervals; no absolute
-  return claim; nothing here is an investable return.
+  return claim; nothing here is an investable return. *Review status:* not peer-reviewed;
+  one external reviewer with an applied-mathematics / machine-learning background provided
+  comments. No finance or portfolio-risk referee has reviewed the paper.
 ]
 
 #v(0.9em)
@@ -145,34 +154,50 @@
 #block(inset: (left: 7pt, right: 7pt))[
   #set text(size: 9.6pt)
   #set par(leading: 0.64em)
-  *Abstract.* This paper compares #n-methods constructions for spreading a portfolio across
-  #n-assets US equity, bond, commodity and real-estate ETFs over #n-months out-of-sample
-  months. Two
-  of them are treatments, and each differs from a sample-covariance, sample-mean
-  mean--variance baseline (`B3`) in exactly one component: `M1` replaces the sample
-  covariance with a Ledoit--Wolf shrinkage estimate; `M2` replaces the sample mean with a
-  Black--Litterman posterior. The decision rule was fixed before the run and is a
-  conjunction — a net excess Sharpe advantage of at least #fmt(gap-bar, 2) over the best
-  baseline, a probabilistic Sharpe ratio above #fmt(psr-bar, 2) against that same
-  baseline, and six further gates — not a ranking. Both treatments fail the registered rule. That
-  rule's significance gate is a level test: it required an observed gap of about
-  #fmt(paired.methods.M2.psr-required, 2) and had #pct(paired.methods.M2.psr-power, 0) power at
-  the #fmt(gap-bar, 2) bar. A post-hoc paired reading is better powered and puts the leading
-  treatment's 90% upper bound at #fmt(paired.methods.M2.ci-high, 3), below the bar; it remains
-  exploratory. The larger advantage, #fmt(max-gap, 3) against a bar of #fmt(gap-bar, 2), is a point estimate whose
-  interval overlaps the baseline's, and it belongs to the treatment that changes the mean
-  rather than the covariance. A post-hoc cap sweep does not rescue the shrinkage treatment;
-  the mean treatment's advantage grows as the cap loosens and stays below the bar, though at
-the loosest cap its 90% interval includes values above it. A
-  pre-specified country-ETF sample does not rescue the treatments: equal weight is the best
-  baseline, both treatments underperform it, and the treatment advantage does not replicate.
-  The benchmark lesson does. The same two strategies clear a deflated-Sharpe test against zero
-  at p = #fmt(min-dsr, 4) and
-  #fmt(max-dsr, 4), which places the binding constraint in the declared benchmark rather than
-  in the multiple-testing correction. Because validating
-  the reporting layer required running the frozen configuration first, no blind test exists:
-  the run is exploratory and the hypotheses are untested, not falsified. The paper's second
-  subject is the instrument — what a reproduction check can prove, and what it cannot.
+  *Abstract.* This paper studies the reliability of a portfolio **decision**, not only
+  the performance of a portfolio. It compares #n-methods constructions for spreading a
+  portfolio across #n-assets US equity, bond, commodity and real-estate ETFs over
+  #n-months out-of-sample months. Two of them are treatments, and each differs from a
+  sample-covariance, sample-mean mean--variance baseline (`B3`) in exactly one
+  component: `M1` replaces the sample covariance with a Ledoit--Wolf shrinkage
+  estimate; `M2` replaces the sample mean with a Black--Litterman posterior. The
+  decision rule was fixed before the run and is a conjunction — a net excess Sharpe
+  advantage of at least #fmt(gap-bar, 2) over the best baseline, a probabilistic
+  Sharpe ratio above #fmt(psr-bar, 2) against that same baseline, and six further
+  gates — not a ranking. Both treatments fail the registered rule.
+
+  The paper's second subject is the rule itself. Its significance gate is a level
+  test: it required an observed gap of about #fmt(paired.methods.M2.psr-required, 2).
+  The original audit reported #pct(paired.methods.M2.psr-power, 0) power at the
+  #fmt(gap-bar, 2) bar under an independence approximation. A paired simulation of the
+  design actually run puts the leading treatment's rule success rate at #oc.bar-success of
+  #oc.reps draws at that bar, and its 80%-power target gap at #fmt(oc.mde80, 2). The difference is the
+  design's correlation, not a new experiment: under the design actually run, the gate could
+  not certify its own bar.
+  A post-hoc paired reading is better powered and puts the leading treatment's 90%
+  upper bound at #fmt(paired.methods.M2.ci-high, 3), below the bar, while remaining
+  exploratory. A comparator-sensitivity table shows that against three of the five
+  baselines the point estimates clear #fmt(gap-bar, 2), but the turnover gate fails (and
+  against `B4` the drawdown gate too); against the selected comparator the
+  probabilistic-Sharpe and gap gates fail. The
+  verdict *label* is comparator- and reading-dependent; the *failure* is not. Against four
+  of the five baselines the significance gate fails; against `B4` it passes, and the
+  turnover and drawdown gates fail. A second country-ETF sample, with a protocol dated 2026-11-05 but
+  no independently verified freeze, does not rescue the
+  treatments: equal weight is the best baseline, both treatments' point estimates are
+  below it, and the treatment advantage does not replicate. The benchmark lesson does,
+  in the weaker sense that the identity of the best baseline changes.
+
+  Under the registered family size of one, both strategies clear a deflated-Sharpe
+  test against zero (M1 p = #fmt(v1.dsr, 4), M2 p = #fmt(v2.dsr, 4)); at the family
+  size of seven that the comparison actually spans, the values are M1
+  #fmt(paired.methods.M1.dsr.n7, 4) and M2 #fmt(paired.methods.M2.dsr.n7, 4). The
+  registered rule therefore places the *comparison* constraint in the declared benchmark
+  rather than in the deflation it registered — a choice of family size, not a property
+  of the data. Because validating the reporting layer required running the frozen
+  configuration first, no blind test exists: the run is exploratory and the hypotheses
+  are untested, not falsified. The paper's third subject is the instrument — what a
+  reproduction check can prove, and what it cannot.
 ]
 
 #v(0.6em)
@@ -196,6 +221,20 @@ before the result was seen; the improvement is large enough to matter; and the n
 checked by someone who does not trust the author. The first three are design choices. The
 fourth is an engineering one, and it is the one this project spent most of its effort on.
 
+The object of study is therefore not only the portfolio but the **decision procedure**. Three
+questions follow, and none of them is answered by a Sharpe ratio: what would the rule do if the
+treatment had no edge; what would it do if the treatment had exactly the edge the design calls
+material; and how much does the verdict move when the comparator, the denominator or the
+family size is changed within the range the protocol leaves open? The portfolio comparison is
+the instrument that makes those questions concrete.
+
+The setting is financial machine learning in the broad sense: a statistical model produces
+portfolio weights, and a decision procedure turns its output into a claim. The constructions
+here are portfolio rules rather than learned predictors, but the reliability questions —
+calibration under the null, power at the materiality bar, comparator selection, reproduction —
+are the same ones a predictive pipeline faces. The domain is the instrument; the decision is
+the subject.
+
 The result here is a null. Two treatments that differ from a mean--variance baseline in
 exactly one component each — a shrinkage covariance and a Black--Litterman mean — produce no
 net excess Sharpe advantage large enough to clear a bar fixed in advance. The paired test is
@@ -204,27 +243,36 @@ registered rule. Neither is rescued by a cost sweep or by the fold structure, an
 intervals do not separate them from the
 baseline.
 
-Six things are contributed: one empirical result, one property of the test, one replication,
-and three design or reproduction contributions:
+Seven things are contributed: one empirical result, two properties of the decision rule, one
+replication, and three design or reproduction contributions:
 
 + a single-factor registered comparison, in which each treatment differs from the baseline in
   one component, so a difference is attributable to that component rather than to a bundle;
-+ a power audit of the registered gate: it required an observed gap of about
-  #fmt(paired.methods.M2.psr-required, 2) and had #pct(paired.methods.M2.psr-power, 0)
-  power at the #fmt(gap-bar, 2) bar, so the gate could not certify the effect the design
-  was built to detect;
-+ a pre-specified second sample on country ETFs, where the treatment advantage does not
-  replicate and the best baseline changes from sample MVO to 1/N;
++ an operating-characteristic audit of the **full eight-gate rule**: for the leading
+  treatment at the #fmt(gap-bar, 2) bar it returns SUCCESS in #oc.bar-success of #oc.reps
+  paired simulated draws, and its 80%-power target gap is #fmt(oc.mde80, 2). The earlier
+  #pct(paired.methods.M2.psr-power, 0) figure was an independence approximation; the paired
+  design is less noisy in the difference and *less* able to cross the level gate, not more;
++ a comparator-sensitivity table: against three of the five baselines the point estimate
+  clears #fmt(gap-bar, 2), but the turnover gate fails; against the selected comparator the
+  probabilistic-Sharpe and gap gates fail. The verdict label is comparator- and
+  reading-dependent; the failure is not: the binding gate changes, but no comparator
+  yields a success;
++ a second sample on country ETFs, with a protocol dated 2026-11-05 but no independently
+  verified freeze, where the treatment advantage does not replicate and the selected baseline
+  changes from sample MVO to 1/N;
 + evidence that under a single registered comparison the deflation machinery is inert, and
   the *declared benchmark* is what decides the test — which makes fixing the comparator a
   statistical requirement rather than bookkeeping;
 + a reproduction protocol that splits the claim in two: decisions compared exactly,
   measurements compared within a bound, with the observed difference printed on every run;
-+ a reported null, with the rule that produced it, the reading it depends on, and the
++ a reported null, with the rule that produced it, the clause that was ambiguous, and the
   circumstances under which it would have said otherwise.
 
 What this is not: a claim of tradable alpha, a confirmatory test, or a survey. The sample is
-one universe, one period, one cost model, and the hypotheses remain untested.
+one universe, one period, one cost model, and the hypotheses remain untested. The decision-rule
+results are conditional on this sample's joint distribution, not general laws of portfolio
+statistics.
 
 // ---------------------------------------------------------------------------
 // 2
@@ -251,9 +299,17 @@ reported levels rather than a number selected after the fact. Returns and Sharpe
 excess over the one-month T-bill; net returns subtract the one-way cost. Turnover is the
 annualised sum of absolute weight changes, one way.
 
-The sample begins with the first eligible month, in mid-2012, and the snapshot ends in September
-2026: #n-months monthly rebalances in #n-folds non-overlapping twelve-month folds, and #n-solves
-optimiser solves across the #n-methods constructions.
+The sample begins with the first eligible month, in mid-2012, and the out-of-sample record ends
+in May 2026: #n-months monthly rebalances in #n-folds non-overlapping twelve-month folds.
+Across the #n-methods constructions that is #n-rebalances method-rebalances, of which
+#n-constructions are optimizer constructions (#n-solves convex quadratic-program solves and
+#(n-constructions - n-solves) risk-parity constructions); `B1` is arithmetic.
+
+Universe membership is tested at month _t_, but the history, liquidity and price filters that
+decide eligibility are read at _t_ − 1. The earlier convention read month-_t_ liquidity while
+forming weights from data through _t_ − 1; the corrected run is the one reported here. The
+pre-correction run is retained in `docs/published-run/` as the audit record. The correction moves
+the `M2` gap by roughly 0.0003 and leaves every verdict unchanged.
 
 == Seven constructions
 
@@ -267,6 +323,12 @@ optimiser, constraints, costs and rebalancing are shared. A difference between a
 `B3` is therefore attributable to the one component that changed — and that minimal-difference
 design is also what buys the statistical power, because the paired comparison of two
 almost-identical return series is far more sensitive than the comparison of either to zero.
+
+One qualification belongs at the estimator level. `sklearn`'s Ledoit--Wolf base covariance uses
+`ddof=0`, while `B3` uses `ddof=1`, so `M1`'s covariance is also `60/59`, about 1.7%, larger.
+That is a uniform scale change in the risk-aversion term, not a second economic component, but
+"exactly one component" is exact at the estimator level and approximate at the scale (finding
+F16). `M1`'s gap is a near-zero either way; the qualification is stated rather than buried.
 
 #figure(
   table(
@@ -374,8 +436,9 @@ not a range of possible futures.
   ),
   caption: [Net excess Sharpe at the #headline-bps bps one-way headline cost, with a
     #(ci-level)% stationary-bootstrap [7] interval (#ci-reps replications, mean block
-    #fmt(ci-block, 0) months), annualised turnover, and maximum drawdown of the net excess
-    series. Candidates and the selected baseline are bold. Exploratory and non-confirmatory: no
+    #fmt(ci-block, 0) months), annualised turnover, and maximum drawdown of the net return
+    series (not the net excess series; the drawdown is a wealth-path property, and the wealth
+    path compounds net total returns). Candidates and the selected baseline are bold. Exploratory and non-confirmatory: no
     confirmatory test exists, and these numbers may not be cited for or against either
     hypothesis.],
 ) <tab-results>
@@ -393,31 +456,51 @@ interval overlaps the interval for `B3`, most of them by a wide margin, so the t
 estimate is a ranking of estimates rather than a separation of strategies. `M2` carries slightly more turnover than
 the baseline; `M1` carries about 9% less.
 
-Both treatments fail the rule. @tab-gates shows why, and the failures are not marginal:
-`M2` passes five of the eight gates and fails three, `M1` passes three and fails five. Both
-fail the probabilistic Sharpe gate, where they score #fmt(v1.psr, 3) and #fmt(v2.psr, 3)
-against a bar of #fmt(psr-bar, 2); both also fail the materiality gap and the concentration
-gate. The concentration failure means that even where an advantage exists, one fold carries
-more than half of it — #pct(v1.fold-share, 1) for `M1` and
-#pct(v2.fold-share, 1) for `M2`, against a #pct(fold-limit, 0) limit. For `M2` every one of
-the #n-folds folds is individually positive, so this is concentration in magnitude, not in
-sign.
+Both treatments fail the rule. @tab-gates shows why. `M2` passes five of the eight gates
+and fails three, `M1` passes three and fails five. Both fail the probabilistic Sharpe gate,
+where they score #fmt(v1.psr, 3) and #fmt(v2.psr, 3) against a bar of #fmt(psr-bar, 2);
+both also fail the materiality gap. The concentration gate fails mechanically as well, but
+the null calibration below shows that its failure is not evidence of concentration; the
+substantive failures are the PSR and the gap. The registered reading uses the net total
+over all folds, including negative
+folds (F25). `M2`'s largest positive fold is #pct(fold-m2.net-share, 1) of that net
+total, against a #pct(fold-limit, 0) limit. The per-fold advantage is not unanimous:
+#(fold-m2.positive) folds are positive and #(fold-m2.negative) are negative; over the
+positive folds only, the share is #pct(fold-m2.positive-share, 1), a diagnostic that
+would pass the limit. The negative folds are what make the net-total share exceed 40%:
+the positive folds carry the net total, and the losing folds shrink the denominator.
+`M1`'s
+#pct(v1.fold-share, 1) is computed on the per-fold mean return; its registered net-Sharpe
+gap is negative, so the concentration clause is vacuous on the primary metric and its
+failure is the PSR/gap, not concentration. The 40% threshold is not a calibrated null:
+a centered block-bootstrap of `M2`'s own difference series, conditioned on a positive net
+total, has a median share of #(sourced.fold-share-null-median) and exceeds 40% in
+#(sourced.fold-share-null-exceed) of draws; the observed share is at the
+#(sourced.fold-share-null-percentile) of that null. The unconditional failure rate is higher,
+because a draw with a negative net total fails the gate automatically. The gate is therefore
+not evidence of concentration; it fails because the edge is small, which is what the gap gate
+already says.
 
 `M2` is worth a second look, because it is the case where a careless report would have found
 a win. It leads the ranking, wins #v2.cost-won of the #n-cost-levels cost levels
 and #v2.folds-won of the #n-folds folds, and clears the deflated-Sharpe gate. It still fails
-the materiality gap, the probabilistic Sharpe gate, and the concentration gate. The cost,
-fold, turnover, drawdown and deflated-Sharpe gates are satisfied; the gates that ask whether
-the advantage is large enough, and whether it is concentrated, are not. That is the
-conjunction working as designed.
+the materiality gap and the probabilistic Sharpe gate. The concentration gate also fails
+mechanically, but the null calibration above says that is the default under no edge, not
+evidence of concentration. The cost, fold, turnover, drawdown and deflated-Sharpe gates are
+satisfied; the gap and PSR gates are not. The conjunction applies its registered thresholds;
+whether the concentration threshold is informative is a separate question, and the null
+calibration says it is not.
 
-One reading is load-bearing and is disclosed rather than buried. The protocol requires the
-advantage to hold across folds but does not pin "advantage" to a metric. The reading used
-here — fold wins measured on net Sharpe, the concentration clause measured on the per-fold
-mean-return difference — is the reading that decides the verdict for `M2`, because the concentration
-gate fails at #pct(v2.fold-share, 1). Whether a different reading would change
-the verdict is a computation that has not been run, and this paper does not claim it would.
-The verdict is therefore the output of a stated reading, not of the arithmetic alone.
+Two readings are disclosed rather than buried. The protocol requires the advantage to hold
+across folds but pins neither the metric nor the denominator. The registered reading uses net
+Sharpe for fold wins, per-fold mean net excess return for the concentration clause, and the
+net total over all folds for the denominator. The alternative denominator — the sum of the
+positive folds only — gives #pct(fold-m2.positive-share, 1) for `M2`, below the
+#pct(fold-limit, 0) limit; the concentration gate would then pass. Under the protocol's
+explicit failure sentence the verdict is still FAILURE, because the PSR and gap gates fail
+independently; only the pre-review PARTIAL rule would turn that into PARTIAL. The choice of
+denominator therefore changes the concentration gate, not the verdict. The net-total reading
+is used because the protocol says "total advantage" and a total includes negative folds.
 
 #figure(
   table(
@@ -448,8 +531,9 @@ The verdict is therefore the output of a stated reading, not of the arithmetic a
     table.hline(stroke: 0.8pt),
   ),
   caption: [The registered conjunction. A candidate passes only if all eight gates pass.
-    `M2` clears the deflated-Sharpe, turnover, drawdown, cost and fold gates, and fails the
-    probabilistic Sharpe, materiality and concentration gates.],
+    `M2` clears the deflated-Sharpe, turnover, drawdown, cost and fold gates; it fails the
+    probabilistic Sharpe and materiality gates. The concentration gate fails mechanically,
+    but the text shows that failure is the null's default, not evidence of concentration.],
 ) <tab-gates>
 
 == The power of the registered gate
@@ -459,17 +543,25 @@ The gate that decides significance is a *level* test: the candidate's probabilis
 ratio against the baseline's *observed* Sharpe, above #fmt(psr-bar, 2). It does not use the
 pairing. With #n-months months, crossing #fmt(psr-bar, 2) required an observed gap of
 #fmt(paired.methods.M1.psr-required, 3) for `M1` and
-#fmt(paired.methods.M2.psr-required, 3) for `M2`. Its 80%-power minimum detectable effect
-was #fmt(paired.methods.M1.psr-mde, 2) and #fmt(paired.methods.M2.psr-mde, 2); at a true
-advantage of #fmt(gap-bar, 2), its power was #pct(paired.methods.M1.psr-power, 0) and
-#pct(paired.methods.M2.psr-power, 0). The gate could not have certified the bar the design
-was built around, most of the time.
+#fmt(paired.methods.M2.psr-required, 3) for `M2`. Under an independence approximation its
+80%-power minimum detectable effect was #fmt(paired.methods.M1.psr-mde, 2) and
+#fmt(paired.methods.M2.psr-mde, 2), and at a true advantage of #fmt(gap-bar, 2) its simulated
+power was #pct(paired.methods.M1.psr-power, 0) and #pct(paired.methods.M2.psr-power, 0).
+
+That approximation is not the design's operating characteristic. The pair actually run is
+almost the same portfolio, so the difference is much less noisy than either level; the same
+observed gap is *less* likely to cross #fmt(psr-bar, 2). @sec-oc simulates the paired design
+and puts the rule's success rate at the #fmt(gap-bar, 2) bar at #oc.bar-success of #oc.reps
+draws, with an 80%-power target gap of #fmt(oc.mde80, 2). The qualitative conclusion — the
+gate could not certify the bar the design was built around — survives; the 24% figure does
+not. The correction makes the gate look worse, not better, which is the direction a
+reliability audit should be willing to go.
 
 The paired comparison is a different test. Because each treatment is almost identical to
 the baseline, the difference is measured much more precisely: with
-$rho = #fmt(paired.methods.M1.rho, 3)$ and #fmt(paired.methods.M2.rho, 3), the paired
-80%-power MDE at the bar is #fmt(sourced.paired-mde-980, 2) at $rho = 0.98$ and
-#fmt(sourced.paired-mde-950, 2) at $rho = 0.95$. On that test `M2` is
+_rho_ = #fmt(paired.methods.M1.rho, 3) and #fmt(paired.methods.M2.rho, 3), the paired
+80%-power MDE at the bar is #fmt(sourced.paired-mde-980, 2) at _rho_ = 0.98 and
+#fmt(sourced.paired-mde-950, 2) at _rho_ = 0.95. On that test `M2` is
 #fmt(paired.methods.M2.delta, 3) with a 90% interval
 [#fmt(paired.methods.M2.ci-low, 3), #fmt(paired.methods.M2.ci-high, 3)] and `M1` is
 #fmt(paired.methods.M1.delta, 3) [#fmt(paired.methods.M1.ci-low, 3),
@@ -484,7 +576,7 @@ with a small positive effect or with zero. A reader who takes only the first sen
 overstate the evidence; a reader who takes only the third would understate the gate's
 failure.
 
-== The benchmark, not the correction, is the binding constraint
+== The benchmark, not the deflation, is the comparison constraint
 <sec-benchmark>
 
 Both treatments clear the deflated-Sharpe test against zero: p = #fmt(v1.dsr, 4)
@@ -510,17 +602,149 @@ The two questions have different answers. A reader who takes p = #fmt(min-dsr, 4
 of improvement has answered a question nobody asked. This is the sentence the project exists
 to make difficult to skip.
 
+== The comparator is a sample property, not a stable object
+
+The rule selects the best baseline mechanically, but the selection is an estimate. In this
+sample `B3` leads `B5` by #fmt(comparator-sensitivity.margin, 4), with a 90% paired interval
+[#fmt(comparator-sensitivity.low, 3), #fmt(comparator-sensitivity.high, 3)] and
+P(lead > 0) = #fmt(comparator-sensitivity.p-positive, 3). The lead is a coin flip. The
+comparator is therefore not a stable object that the run discovered; it is one draw from a
+ranking whose top two are statistically tied.
+
+@tab-comparator makes the consequence concrete. Against `B1`, `B2` and `B4` the point
+estimates clear the #fmt(gap-bar, 2) bar, but the turnover gate fails (and, against `B4`,
+the drawdown gate too): the treatments trade 4.5 to 6.3 times the baseline's turnover. Against `B3` and `B5` the probabilistic-Sharpe and
+gap gates fail. The registered rule is evaluated against `B3`, so the published verdict is
+`FAILURE`; but the *label* a reader would attach to a different comparator is not stable. The
+PSR gate reaches #fmt(psr-bar, 2) only against `B4`, the weakest baseline
+(#fmt(comparator-sensitivity.rows.filter(r => r.candidate == "M1" and r.baseline == "B4").first().psr, 3)
+and #fmt(comparator-sensitivity.rows.filter(r => r.candidate == "M2" and r.baseline == "B4").first().psr, 3));
+there the turnover and drawdown gates fail. Against the other four baselines the PSR gate does
+not reach the bar. The failure is robust across comparators, but not because the same gate
+always binds: the comparator decides which gate does. That is the part of the result that does
+not depend on the comparator.
+
+The table also exposes a reading of protocol §6.4. Its partial-success clause says "satisfying
+1 and 2 but failing 3, or vice versa", while its failure sentence says failing 1 or 2 is
+failure. The two overlap. The implementation used before this review resolved the overlap in
+the candidate's favour: a candidate that failed significance and materiality but passed the
+robustness gates was called PARTIAL. Under the explicit failure sentence it is FAILURE. Both
+readings are shown, because the ambiguity is part of the evidence; the registered verdicts are
+unchanged. The label is not a measurement, and this is what that sentence means in practice.
+
+#figure(
+  block[
+    #set text(size: 8.6pt)
+    #table(
+      columns: (auto, auto, auto, auto, auto, 1.15fr, auto, auto),
+      align: (left, left, right, right, right, left, center, center),
+      inset: (x: 3.5pt, y: 2.6pt),
+      table.hline(stroke: 0.8pt),
+      table.header(
+        [Cand.], [Base.], [PSR], [Gap], [Turn.], [Binding gates], [§6.4], [Legacy],
+      ),
+      table.hline(stroke: 0.4pt),
+      ..comparator-sensitivity.rows.map(r => (
+        [#r.candidate],
+        [#r.baseline],
+        [#fmt(r.psr, 3)],
+        [#fmt(r.gap, 3)],
+        [#fmt(r.turnover, 2)],
+        [#if r.binding == "" { "—" } else { r.binding }],
+        strong(r.protocol),
+        [#r.legacy],
+      )).flatten(),
+      table.hline(stroke: 0.8pt),
+    ),
+  ],
+  caption: [Every gate, for both candidates, against each of the five baselines, on the same
+    months. `§6.4` follows the protocol's explicit failure sentence; `Legacy` is the
+    implementation's pre-review reading, which awards PARTIAL whenever the robustness gates
+    pass. `Turn.` is the turnover ratio against that baseline. The point estimates clear the
+    bar against `B1`, `B2` and `B4`, but the turnover gate fails (and drawdown against `B4`);
+    the PSR gate reaches #fmt(psr-bar, 2) only against `B4`. Exploratory and post-hoc.],
+) <tab-comparator>
+
+== What the rule does, not only what it concluded
+<sec-oc>
+
+A verdict is a number without an error rate unless the rule's operating characteristics are
+measured. The rule here is a conjunction of eight gates, so its behaviour cannot be read off
+one gate's power. I simulated the design actually run: the baseline is resampled by the
+stationary block bootstrap; the candidate is the same baseline draw plus a resampled, centred
+`M2 - B3` difference, shifted so that the population gap equals a target; the return-dependent
+gates are recomputed on every draw. Turnover and drawdown are held at their observed pass
+state, because they are properties of the weight path and both pass with a wide margin. The
+simulation is conditional on this sample's joint distribution, and it is exploratory. The
+curve is for `M2` against `B3`; `M1`'s required gap is
+#fmt(paired.methods.M1.psr-required, 3), so its curve is not identical, though the same
+level-gate mechanism applies.
+
+@tab-oc reports the result. At a true gap of zero the rule returns SUCCESS in
+#oc.null-success of #oc.reps draws and PARTIAL in #oc.null-partial of #oc.reps. At the
+#fmt(gap-bar, 2) bar it returns SUCCESS in #oc.bar-success of #oc.reps draws. The
+probabilistic-Sharpe gate passes in #oc.bar-psr-count of #oc.reps; the gap gate passes
+#pct(oc.bar-gap, 1) of the time, the fold gate #pct(oc.bar-folds, 1), and the concentration
+gate #pct(oc.bar-share, 1). The rule is not too permissive: its null size is zero in
+#oc.reps draws. It is too demanding at the bar, and the gate that makes it so is the level
+PSR. The rule's 80%-power target gap is #fmt(oc.mde80, 2), not #fmt(gap-bar, 2).
+
+The earlier audit reported #pct(paired.methods.M2.psr-power, 0) power at the bar. That number
+is the independence approximation: it treats the candidate's Sharpe as varying independently
+around a fixed baseline. The pair actually run is almost the same portfolio, so the difference
+is much less noisy than either level; the same observed gap is *less* likely to cross
+#fmt(psr-bar, 2), and the gate's power at #fmt(gap-bar, 2) is lower than the approximation
+suggested, not higher. The approximation was not conservative in the direction that mattered.
+The zero at 0.20 is stable across block lengths 3, 6 and 12 and three bootstrap seeds (500
+draws each); the grid is in the companion sensitivity JSON. The correction does not rescue the
+treatments; it strengthens the claim that the rule could not certify its own bar.
+
+#figure(
+  table(
+    columns: (auto, auto, auto, auto, auto, auto, auto),
+    align: (center,) * 7,
+    inset: (x: 4pt, y: 2.8pt),
+    table.hline(stroke: 0.8pt),
+    table.header(
+      [True gap], [PSR pass], [Gap pass], [Fold pass], [Share pass], [SUCCESS], [PARTIAL],
+    ),
+    table.hline(stroke: 0.4pt),
+    ..oc.points.map(p => (
+      [#fmt(p.target, 2)],
+      [#pct(p.psr, 1)],
+      [#pct(p.gap, 1)],
+      [#pct(p.folds, 1)],
+      [#pct(p.share, 1)],
+      [#pct(p.success, 1)],
+      [#pct(p.partial, 1)],
+    )).flatten(),
+    table.hline(stroke: 0.8pt),
+  ),
+  caption: [Operating characteristics of the registered rule for `M2` against `B3` under the paired design.
+    #oc.reps paired stationary-bootstrap draws per target; turnover and drawdown held at their
+    observed pass state; protocol §6.4 read against its explicit failure sentence. The rule's
+    80%-power target gap is #fmt(oc.mde80, 2). Exploratory and conditional on this sample's
+    joint distribution.],
+) <tab-oc>
+
 == The new sample: country ETFs, 2005--2026
 
 The first sample is one universe and one period. To examine whether the reading survives a
 different cross-section, I specified a second sample in a protocol dated 2026-11-05:
 #country.n-assets current-listed iShares MSCI country ETFs, 2005-07 to 2026-06,
 #country.n-months months in #country.n-folds folds, the same seven methods, the same
-#fmt(gap-bar, 2) bar, and the corrected paired significance gate. The protocol file was created
-before the snapshot, but its final content was written after the results and both were committed
-together. The repository therefore cannot establish that the protocol was frozen before
-execution, so the sample is reported as a pre-specified external replication, not a confirmatory
-test. The result is reported regardless of its direction. See `notes/audit_2026-11-08.md`.
+#fmt(gap-bar, 2) bar, and the corrected paired significance gate. The cross-section is not a
+random sample of countries: it is fourteen developed markets plus Hong Kong, Singapore,
+Mexico, Malaysia, Korea and Taiwan, with no Brazil, China, India, South Africa or Turkey.
+It is a developed-market, single-issuer, coverage-selected list. The protocol file was
+created before the snapshot, but its final content was written after the results and both
+were committed together. The repository therefore cannot establish that the protocol was
+frozen before execution, so the sample is reported as an external replication, not a
+confirmatory test. The result is reported regardless of its direction. See
+`notes/audit_2026-11-08.md`. The methods, thresholds and bar were fixed on the first sample;
+the country sample replicates the *result*, not an independent design search. A treatment
+selected because it looked good in the first sample would not be validated by a second sample
+that reuses the same selection.
 
 @tab-country reports the net Sharpe. The best baseline is #country.best at
 #fmt(c-b1.net, 4); `B3` is #fmt(c-b3.net, 4). `M2` is #fmt(c-m2.net, 4), below the best
@@ -550,8 +774,9 @@ baseline, and `M1` is #fmt(c-m1.net, 4).
 The paired comparison is negative for both treatments. `M1` is #fmt(c-d1.delta, 3)
 [#fmt(c-d1.low, 3), #fmt(c-d1.high, 3)]; `M2` is #fmt(c-d2.delta, 3)
 [#fmt(c-d2.low, 3), #fmt(c-d2.high, 3)]. Both 90% upper bounds are below
-#fmt(gap-bar, 2), so the data exclude a material improvement over #country.best at the 5%
-one-sided level. Both won none of the #n-cost-levels cost levels; they won
+#fmt(gap-bar, 2). Because the sample is an external replication, not confirmatory, this is a
+descriptive bound on the estimate, not a confirmatory exclusion of a material advantage. Both
+won none of the #n-cost-levels cost levels; they won
 #c-d1.folds-won and #c-d2.folds-won of #country.n-folds folds, below the
 #c-d1.folds-required target; and both traded at about #fmt(c-d2.turnover-ratio, 1) times the
 baseline's turnover. Both fail. @tab-country-gates reports the two candidates.
@@ -579,18 +804,23 @@ baseline's turnover. Both fail. @tab-country-gates reports the two candidates.
     candidates fail.],
 ) <tab-country-gates>
 
-The treatment advantage did not replicate. The benchmark lesson did. In the first sample `B3`
-was the best baseline; here `B1` is. A treatment can beat sample MVO and still lose to equal
-weight. The comparator, not the correction, is doing the work — and the comparator is a
-property of the sample. The result is conditional on a current-listed country-ETF list, one
-period, one asset class, one cost model and a 30% cap; it is a pre-specified external
-replication, not a universal test.
+The treatment advantage did not replicate. The identity of the best baseline changed, but not
+to a stable ranking: `B1` leads `B2` by #fmt(country.comparator.margin, 4), with a 90% paired
+interval [#fmt(country.comparator.low, 3), #fmt(country.comparator.high, 3)] and
+P(lead > 0) = #fmt(country.comparator.p-positive, 3). The sample does not establish that equal
+weight is reliably the best baseline. It establishes that the *selected* comparator moved, and
+that a treatment can beat sample MVO and still lose to equal weight. What replicated is
+comparator instability, not a stable ordering. The result is conditional on a current-listed,
+developed-market country-ETF list, one period, one asset class, one cost model and a 30% cap;
+it is an external replication, not a universal test.
 
 Power is the other evaluation constraint. The comparator decides which baseline must be
 beaten; the gate decides whether beating it could be certified. This run had a fragile
-comparator margin and a weakly powered level gate, so the verdict is a statement about the
-rule, not a measurement of either treatment (@sec-power). The title names the comparator
-because that is the margin the verdict turns on; it is not a claim that power is irrelevant.
+comparator margin, and its point estimates are negative; the paired gate is better powered
+than the level PSR, so the failure here is not a power artefact. The verdict is still a
+statement about the rule, not a measurement of either treatment (@sec-power). The title names
+the comparator and the gate because those are the two margins the verdict turns on; it is not a
+claim that the method is irrelevant.
 
 == The cost sweep, and the turnover inversion
 
@@ -601,6 +831,16 @@ advantage of `M2` over `B3` moves between #fmt(v2.sweep-low, 3) and
 #fmt(gap-bar, 2) at every level. Sweeping costs does not make a null true, but a conclusion
 that reversed between two adjacent cost levels would not be worth an interval, and this one
 does not reverse.
+
+The comparator is cost-dependent, however. At 20 and 50 bps the best baseline is not `B3` but
+`B5`, because `B5` trades less. The rule holds the comparator fixed at the headline selection;
+that is a reading of §6.3, not a theorem. Against the cost-specific best, `M1`'s gap is
+#fmt(cost-specific.at(3).m1-gap, 3) at 20 bps and #fmt(cost-specific.at(4).m1-gap, 3) at
+50 bps, so its cost-level wins fall from 2 of 5 to 0 of 5 (it fails the gate under either
+reading); `M2` remains positive at #fmt(cost-specific.at(3).m2-gap, 3) and
+#fmt(cost-specific.at(4).m2-gap, 3). Neither verdict changes, but the "cost levels won" column
+is a statement about `B3`, not about the best baseline at every cost. The reader should not
+mistake a fixed comparator for a cost-invariant one.
 
 #figure(
   table(
@@ -646,33 +886,41 @@ covariance — is the only one that moves the point estimate at all.
 It is a hypothesis, and it is labelled as one. The cap sweep that tests it, across four
 values of the cap, was registered and has since been run (2026-11-04): it does not support
 the shrinkage version. `M1`'s difference from `B3` remains small and statistically
-indistinguishable from zero as the cap loosens; the point estimate is positive at the 40% cap
-(+0.010) but its interval includes zero and it is far below the 0.2 bar. The cap does bind the
-Black--Litterman treatment, whose advantage grows with the cap but remains below the
-materiality bar. One arm — the turnover-penalised method at the two
-looser caps — could not be certified at the frozen tolerance and is reported as incomplete
-rather than tolerated. The test is reported in the repository note, not as a result of this
-paper.
+indistinguishable from zero as the cap loosens; the point estimate at the 40% cap is
+#fmt(m1-40.delta, 3) but its interval includes zero and it is far below the
+#fmt(gap-bar, 2) bar. The cap does bind the
+Black--Litterman treatment, whose advantage grows with the cap. At the loosest cap, no cap at
+all, its advantage is #fmt(m2-loose.delta, 3) with a 90% interval
+[#fmt(m2-loose.low, 3), #fmt(m2-loose.high, 3)]. That interval excludes zero and straddles the
+#fmt(gap-bar, 2) bar: the sub-bar effect is distinguishable from zero and not distinguishable
+from the bar. "Does not rescue" means *not material*, not "no effect". One arm - the
+turnover-penalised method at the two looser caps - could not be certified at the frozen
+tolerance and is reported as incomplete rather than tolerated. The test is reported in the
+repository note, not as a result of this paper.
 
 // ---------------------------------------------------------------------------
 // 4
 // ---------------------------------------------------------------------------
 
-= The defence that failed
+= The defences that did not do their job
 <sec-failed>
 
 Four defences were built before the result was read, following the backtesting protocol of
 Arnott, Harvey and Markowitz [9]. Freeze the metric, thresholds and decision
 rule before looking, so the comparator cannot be chosen after the answer is known. Prove the
 absence of leakage mechanically, with a test suite rather than a code review — including one
-test recorded as vacuous rather than passed. Certify the numerics: every rebalance's KKT
-residual checked against a frozen tolerance, #n-solves solves with zero rejections and a worst
-residual of #sourced.kkt-worst against a #sourced.kkt-bar bar. And require significance,
+test recorded as vacuous rather than passed. Certify the numerics: every optimizer rebalance
+is accepted by its own certificate — a primal KKT residual for the #n-solves convex QP solves,
+an ERC residual for the #n-months risk-parity constructions, and arithmetic for equal weight.
+Across the #n-rebalances method-rebalances: zero rejections, and a worst KKT residual of
+#sourced.kkt-worst against a #sourced.kkt-bar bar. And require significance,
 materiality and robustness together rather than any one of them.
 
-Three of the four held. The first failed, and it failed for the most ordinary of reasons: the
-reporting layer had to be validated before any result could be read, and the only
-configuration that could validate it was the frozen one — which was the registered one.
+Two of the four held as designed: the numerics, and the conjunction as a rule — though the
+rule's power at the bar is the separate failure in @sec-oc. The first
+failed, and it failed for the most ordinary of reasons: the reporting layer had to be
+validated before any result could be read, and the only configuration that could validate it
+was the frozen one — which was the registered one.
 
 State that precisely, because the difference between an accident and a design failure matters.
 The registration required that the confirmatory test be executed blind: the analyst must not
@@ -692,6 +940,27 @@ of the rule, and is not evidence about H2.1 or H2.2 in either direction.
 What survives is the design, the numbers and the disclosure. What does not survive is any
 claim that either hypothesis has been tested. A confirmatory statement would need a sample that
 does not yet exist, registered before it does.
+
+== The second defence missed a live look-ahead
+
+The leakage defence is the second failure, and it is the more instructive one because the suite
+passed. It tested the data layer's truncation — that a price after the cutoff cannot enter an
+estimator — and it included a survivorship test recorded as vacuous rather than passed. It did
+not test the harness's *eligibility timestamp*. The harness formed month-_t_ weights from data
+through _t_ − 1 but called `eligible(t)`, and eligibility used month-_t_ price and trailing
+three-month volume. The look-ahead was live, not hypothetical: `RWX` crossed the liquidity
+floor seven times, and the harness traded it in and out using the crossing month's volume
+rather than the prior month's. An independent review found it. The corrected run reads the
+filters at _t_ − 1, moves the `M2` gap by less than 0.001, and leaves every verdict unchanged;
+it is the run reported here.
+
+The lesson is not that the suite was useless. It caught the data-layer defects it was built to
+catch. The lesson is that a mechanical defence is only as good as the question it asks: the
+suite proved the estimator could not see the future, while the harness chose the universe with
+it. Coverage is not the same as validity, and an independent review is not a substitute for a
+test only when the test already exists. The eligibility regression that would have caught this
+now exists (`tests/test_leakage_suite.py`); it was written after the hole, which is the honest
+sequence and the one the paper records.
 
 // ---------------------------------------------------------------------------
 // 5
@@ -720,8 +989,8 @@ every rounding step is defined by IEEE-754 rather than chosen by a kernel.
 The second run failed harder: thirteen of the eighteen columns moved, the worst by
 #sourced.worst-diff. That one is not a defect and cannot be fixed the same way. The covariance
 is a matrix product evaluated by a runtime-chosen kernel, and a quadratic program is solved
-only to its tolerance — a perturbation of one part in $10^16$ in the input reappears in the
-weights at about $10^(-12)$. Asking a solver's output to be bit-for-bit equal across machines
+only to its tolerance — a perturbation of one part in 1e-16 in the input reappears in the
+weights at about 1e-12. Asking a solver's output to be bit-for-bit equal across machines
 asks for a property the artefact never had.
 
 == The split
@@ -746,7 +1015,7 @@ A check that has never failed is untested. This one has failed twice on real dat
 repository also ships a demonstration that tampers with in-memory copies of the published
 tables to show the refusal working: a measurement moved by 0.01 is refused and the column
 named; a verdict flipped from `FAILURE` to `SUCCESS`, with every statistic untouched, is
-refused with `VERDICT differs`; and a difference of $10^(-12)$, the scale a different machine
+refused with `VERDICT differs`; and a difference of 1e-12, the scale a different machine
 produces, is absorbed, because a check that fails on platform noise is useless. The first two
 are the behaviour that matters and the third is what makes the check usable.
 
@@ -771,28 +1040,47 @@ path through one period, not a forecast of the next one.
 
 *The second sample.* The country-ETF sample is current-listed, one asset class and one period;
 the same survivorship limitation applies, and the data are still Yahoo's revised history. It is
-a pre-specified external replication, not a universal test; the repository does not
+an external replication, not a universal test; the repository does not
 independently establish that its protocol was frozen before execution. It is reported because
 it failed as well as because it ran.
 
 *The comparator.* The rule compares against the best baseline, identified mechanically after
 the run. The definition is fixed and the identity is not, which is weaker than naming the
-comparator in the registration. In this sample `B3` was the best baseline by a margin of
-#fmt(b3.point - b5.point, 4)
-over the next one. That is a narrow margin: the comparator choice is a fragility of this run,
-not a property of the design, and `M1`'s sign already depends on it. The protocol also names
-equal weight as the primary benchmark for practical value; against equal weight both gaps
-are larger and clear the materiality bar, so the registered gates use the best baseline,
-which is the harder comparison.
+comparator in the registration. In this sample `B3` leads `B5` by
+#fmt(comparator-sensitivity.margin, 4), with a 90% paired interval
+[#fmt(comparator-sensitivity.low, 3), #fmt(comparator-sensitivity.high, 3)]. The lead is a
+coin flip; the comparator is not a stable object. @tab-comparator reports every gate against
+all five baselines. The protocol also names equal weight as the primary benchmark for
+practical value. Against equal weight the point estimates are larger — `M2` +0.306 and `M1`
++0.238 — and exceed the 0.20 bar, but the pairs trade 5.5 and 4.9 times `B1`'s turnover, so
+the 2x turnover gate fails. The comparator changes which gate binds; it does not produce a
+success under the registered conjunction. Against four of the five baselines the
+significance gate fails; against `B4` it passes and the turnover and drawdown gates fail.
+The label is comparator-dependent; the failure is not.
 
-*Eligibility.* Universe membership is tested at month $t$, so month-$t$ liquidity can enter
-the eligible set while weights use data through $t-1$. A lagged rerun changes the `M2` gap by
-roughly 0.0005 and leaves every verdict unchanged; the fix is logged rather than applied in
-this run.
+A natural alternative is a max-test over the five baselines — White's Reality Check or
+Hansen's superior-predictive-ability test — which would account for the selection directly
+[10, 11]. The registered rule does not use one: it compares against the selected maximum and
+reports the selection margin. That is a design limitation, not a correction, and a future
+registration that allows the comparator to be chosen from a set should pre-specify the
+max-test rather than the selected maximum.
 
-*The concentration gate.* The 40% share threshold is a convention, not a calibrated null; the
-share is computed against a small positive total, so it is sensitive to fold noise. The
-14-of-14 positive-fold result is reported alongside it so a reader can see both.
+*Eligibility.* Universe membership is tested at month _t_, but the history, liquidity and
+price filters are read at _t_ − 1. The corrected run is the one reported here; the
+pre-correction run is retained in `docs/published-run/` as the audit record. The correction
+moves the `M2` gap by roughly 0.0003 and leaves every verdict unchanged.
+
+*The concentration gate.* The 40% share threshold is a convention, not a calibrated null.
+Under a centered block-bootstrap of `M2`'s own difference series, conditioned on a positive
+net total, the share has median #(sourced.fold-share-null-median) and exceeds 40% in
+#(sourced.fold-share-null-exceed) of draws; the observed share is at the
+#(sourced.fold-share-null-percentile). The unconditional failure rate is higher because a
+negative total fails automatically. The registered denominator is the net total over all
+folds, including negative folds (F25); the positive-only share is reported as a diagnostic.
+The fold table shows #(fold-m2.positive) positive and #(fold-m2.negative) negative folds, so
+the result is not unanimous, and the gate is sensitive to the denominator. Its failure is not
+evidence of concentration, and it does not decide the verdict: the PSR and gap gates fail
+independently.
 
 *The cost model.* A flat one-way cost with no market impact, capacity, taxes or regime
 dependence. Costs cannot reach the optimiser: each rebalance is solved once and every cost
@@ -801,13 +1089,22 @@ it prices. A capacity-constrained version would likely penalise the two high-tur
 treatments, which would make the null stronger rather than weaker — but that is an argument,
 not a measurement.
 
-*The reading.* One clause of the rule is not pinned to a metric, and the reading used here
-decides one candidate's verdict. A different reading is a different computation; it has not
-been run, and the paper does not claim it would change the result.
+*The verdict taxonomy.* Protocol §6.4's partial-success clause ("satisfying 1 and 2 but
+failing 3, or vice versa") overlaps its failure sentence ("failing 1 or 2"). The
+implementation used before this review resolved the overlap in the candidate's favour, so a
+candidate that failed significance and materiality but passed the robustness gates was called
+PARTIAL. The explicit failure sentence makes it FAILURE. The registered verdict is unchanged;
+the label is not reliable without the reading. @tab-comparator reports both readings.
+
+*The reading.* One clause of the rule is not pinned to a metric: fold wins use net Sharpe,
+the concentration clause uses per-fold mean net return, and the denominator is the net total.
+The positive-only denominator would pass the concentration gate, but it would not change the
+protocol verdict, because the PSR and gap gates fail independently. The alternative is
+reported rather than buried; it changes a gate, not the conclusion.
 
 *The status.* No confirmatory test exists, so nothing here is evidence for or against H2.1 or
-H2.2. This is the binding limitation: the other four qualify a null, and this one says the null
-is not a test.
+H2.2. This is the binding limitation: the other limitations qualify a null, and this one says
+the null is not a test.
 
 What would change the verdict: a confirmatory replication on a sample that was not used to
 derive the correction, registered before the data exist, with the same rule and the same bar;
@@ -823,15 +1120,19 @@ the design was built to detect.
 
 = Reproducing this paper
 
-Every number in @tab-results, @tab-sweep and @tab-gates, and in @fig-intervals, is read from
-`docs/published-run/` by `scripts/build_paper.py`. The paper's source contains no typed table
-measurement, and a test checks that by searching it for the values in the tables. A reader who
-independently holds the snapshot archive can check the tables end to end:
+Every number in @tab-results, @tab-sweep, @tab-gates, @tab-comparator and @tab-oc, and in
+@fig-intervals, is read from `docs/published-run-lagged/` (the tables and the two audit
+JSONs) by `scripts/build_paper.py`. The
+paper's source contains no typed table measurement, and a test checks that by searching it for
+the values in the tables. The pre-correction run is retained in `docs/published-run/` as the
+audit record. A reader who independently holds the snapshot archive can check the tables end
+to end:
 
 ```bash
 python scripts/verify_release.py \
     --archive <path to your snapshot archive> \
-    --run docs/published-run
+    --run docs/published-run-lagged \
+    --eligibility-lag 1
 ```
 
 The archive is not distributed: the Yahoo and FRED terms do not permit redistribution, so the
@@ -880,6 +1181,11 @@ If the verifier reports anything other than those two outcomes, that is the inte
 + Arnott, R., Harvey, C. R., and Markowitz, H. (2019). A backtesting protocol in the era of
   machine learning. _Journal of Financial Data Science_, 1(1), 64--74.
 
++ White, H. (2000). A reality check for data snooping. _Econometrica_, 68(5), 1097--1126.
+
++ Hansen, P. R. (2005). A test for superior predictive ability. _Journal of Business and
+  Economic Statistics_, 23(4), 365--380.
+
 #pagebreak()
 #heading(numbering: none)[Appendix A. Claim ledger]
 <app-claims>
@@ -908,17 +1214,26 @@ paper's scope.
         [Decision, not measurement],
         [`M1` #v1.passed of 8, `M2` #v2.passed of 8; PSR #fmt(v1.psr, 3) and
          #fmt(v2.psr, 3) against #fmt(psr-bar, 2); gaps #fmt(v1.gap, 3) and
-         #fmt(v2.gap, 3) against #fmt(gap-bar, 2). #linebreak()
-         *Changes if:* a different registered rule, or a new sample. The verdict is the
-         rule's output, not a test of H2.1/H2.2.],
+         #fmt(v2.gap, 3) against #fmt(gap-bar, 2). The concentration gate uses the net
+         total over all folds; the positive-only share is
+         #pct(fold-m2.positive-share, 1), which passes that gate but does not change the
+         verdict, because the PSR and gap gates fail independently. The run reported here
+         reads eligibility filters at _t_ − 1; the pre-correction run is retained as the audit
+         record.
+         #linebreak()
+         *Changes if:* a different registered rule, denominator, or sample. The verdict is
+         the rule's output, not a test of H2.1/H2.2.],
       [The registered level gate could not detect the #fmt(gap-bar, 2) bar it was built
        around.],
-        [Measured],
+        [Post-hoc, conditional on this sample],
         [Required observed gap #fmt(paired.methods.M1.psr-required, 3) and
-         #fmt(paired.methods.M2.psr-required, 3); 80% MDE
-         #fmt(paired.methods.M1.psr-mde, 2) and #fmt(paired.methods.M2.psr-mde, 2);
-         power at #fmt(gap-bar, 2) was #pct(paired.methods.M1.psr-power, 0) and
-         #pct(paired.methods.M2.psr-power, 0). #linebreak()
+         #fmt(paired.methods.M2.psr-required, 3). Under the independence approximation the
+         80% MDE was #fmt(paired.methods.M1.psr-mde, 2) and
+         #fmt(paired.methods.M2.psr-mde, 2), and power at the bar was
+         #pct(paired.methods.M1.psr-power, 0) and #pct(paired.methods.M2.psr-power, 0).
+         Under the paired design the rule returns SUCCESS in #oc.bar-success of #oc.reps
+         draws at the bar for `M2` against `B3`, and its 80%-power target gap is
+         #fmt(oc.mde80, 2). #linebreak()
          *Changes if:* a different test (the paired comparison), a longer sample, or a
          lower bar.],
       [A post-hoc paired reading puts the leading treatment near, but below, the bar.],
@@ -927,20 +1242,39 @@ paper's scope.
          [#fmt(paired.methods.M2.ci-low, 3), #fmt(paired.methods.M2.ci-high, 3)];
          `M1` #fmt(paired.methods.M1.delta, 3)
          [#fmt(paired.methods.M1.ci-low, 3), #fmt(paired.methods.M1.ci-high, 3)];
-         $rho = #fmt(paired.methods.M2.rho, 3)$. #linebreak()
+         _rho_ = #fmt(paired.methods.M2.rho, 3). #linebreak()
          *Changes if:* a confirmatory sample. The run is not blind, so this reading cannot
          become one.],
-      [The comparator, not the multiple-testing correction, decides this verdict.],
+      [The comparator determines which gate binds, not whether the rule succeeds.],
         [Supported here, not general],
         [DSR #fmt(v1.dsr, 4) and #fmt(v2.dsr, 4) against zero; PSR #fmt(v1.psr, 3) and
          #fmt(v2.psr, 3) against `B3`; the `B3`--`B5` margin is
-         #fmt(paired.comparator.margin, 4). #linebreak()
-         *Changes if:* a different comparator. `M1`'s sign flips against `B5`. This is not
-         a decomposition or a universal law.],
+         #fmt(comparator-sensitivity.margin, 4)
+         [#fmt(comparator-sensitivity.low, 3), #fmt(comparator-sensitivity.high, 3)].
+         Against `B1`, `B2` and `B4` the point estimates clear the bar, but the pairs trade
+         4.5x to 6.3x the baseline's turnover and the 2x gate fails; the PSR gate reaches
+         #fmt(psr-bar, 2) only against the weakest baseline, `B4`, where turnover and
+         drawdown fail. #linebreak()
+         *Changes if:* a different comparator or turnover model. This is not a
+         decomposition or a universal law.],
+      [The verdict *label* depends on a §6.4 ambiguity and on the comparator; the *failure*
+       does not.],
+        [Decision, post-hoc],
+        [Protocol §6.4 says partial success is 1 and 2 but not 3, and separately says
+         failing 1 or 2 is failure. The pre-review implementation called a robust but
+         insignificant, immaterial candidate PARTIAL; the explicit failure sentence calls it
+         FAILURE. Against four baselines significance fails; against `B4` it passes and
+         materiality fails. Both readings are in @tab-comparator; the registered verdict is
+         unchanged.
+         #linebreak()
+         *Changes if:* the protocol is amended. That is a governance act, not a reading.],
       [The country sample does not replicate the treatment advantage.],
-        [Pre-specified external sample, not confirmatory],
-        [`B1` is the best baseline; both treatments have negative paired deltas and fail
-         the paired gate. #linebreak()
+        [External sample, not confirmatory],
+        [`B1` is the selected baseline; the lead over `B2` is
+         #fmt(country.comparator.margin, 4)
+         [#fmt(country.comparator.low, 3), #fmt(country.comparator.high, 3)], so the ranking
+         is not stable. Both treatments have negative paired deltas and fail the paired gate.
+         #linebreak()
          *Changes if:* a different country set, period or cost model. The protocol freeze
          is not independently established.],
       [The reproduction protocol separates decisions from measurements and has refused

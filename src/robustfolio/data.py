@@ -157,14 +157,18 @@ def fetch_yahoo_raw(
         raise SnapshotError(f"Yahoo payload missing price fields: {sorted(missing)}")
 
     prices = pd.concat(
-        {field: raw.xs(column, level="field", axis=1)
-         for field, column in _YAHOO_FIELDS.items()},
+        {
+            field: raw.xs(column, level="field", axis=1)
+            for field, column in _YAHOO_FIELDS.items()
+        },
         axis=1,
     )
     prices.columns = prices.columns.set_names(["field", "ticker"])
     prices = prices.sort_index(axis=1)
 
-    actions = _extract_actions(raw, list(raw.columns.get_level_values("ticker").unique()))
+    actions = _extract_actions(
+        raw, list(raw.columns.get_level_values("ticker").unique())
+    )
     return prices, actions
 
 
@@ -181,8 +185,12 @@ def _extract_actions(raw: pd.DataFrame, tickers: list[str]) -> pd.DataFrame:
                 if not np.isfinite(value):
                     continue
                 rows.append(
-                    {"ticker": ticker, "ex_date": pd.Timestamp(date), "kind": kind,
-                     "value": float(value)}
+                    {
+                        "ticker": ticker,
+                        "ex_date": pd.Timestamp(date),
+                        "kind": kind,
+                        "value": float(value),
+                    }
                 )
     out = pd.DataFrame(rows, columns=["ticker", "ex_date", "kind", "value"])
     if not out.empty:
@@ -408,8 +416,11 @@ class Snapshot:
             close = close.loc[:cutoff]
         out = close.copy()
 
-        splits = self.actions[self.actions["kind"] == "split"] if not self.actions.empty \
+        splits = (
+            self.actions[self.actions["kind"] == "split"]
+            if not self.actions.empty
             else self.actions
+        )
         if cutoff is not None and not splits.empty:
             splits = splits[splits["ex_date"] <= cutoff]
         for row in splits.itertuples(index=False):
@@ -437,7 +448,9 @@ class Snapshot:
             return div
         ratios = []
         for row in div.itertuples(index=False):
-            after = splits[(splits["ticker"] == row.ticker) & (splits["ex_date"] > row.ex_date)]
+            after = splits[
+                (splits["ticker"] == row.ticker) & (splits["ex_date"] > row.ex_date)
+            ]
             factor = float(np.prod(after["value"].to_numpy())) if len(after) else 1.0
             ratios.append(row.value / factor if factor else row.value)
         div = div.assign(value=ratios)
@@ -523,12 +536,24 @@ class Snapshot:
         adj = self.adjusted_prices(t)
         return adj.ffill(limit=MAX_FFILL_DAYS).iloc[-1].reindex(self.tickers)
 
-    def eligible(self, t) -> list[str]:
-        """Tickers satisfying every §3.3 condition at ``t``."""
+    def eligible(self, t, *, lag_months: int = 0) -> list[str]:
+        """Tickers satisfying every §3.3 condition at ``t``.
+
+        ``lag_months`` is the point-in-time correction requested by the
+        2026-11-27 audit. Membership windows are still read at ``t`` (so the
+        candidate list's first-eligible date is not shifted), but the
+        history, liquidity and price filters are read at ``t - lag_months``.
+        The default is 0, which preserves the frozen run; a corrected run uses
+        ``lag_months=1`` and records the choice in its manifest.
+        """
+        if lag_months < 0:
+            raise ValueError(f"lag_months must be >= 0, got {lag_months!r}")
+        t = pd.Timestamp(t)
+        t_lag = t - pd.DateOffset(months=int(lag_months)) if lag_months else t
         members = set(self.members_at(t))
-        hist = self.history_months(t)
-        adv = self.adv_3m(t)
-        price = self.price_at(t)
+        hist = self.history_months(t_lag)
+        adv = self.adv_3m(t_lag)
+        price = self.price_at(t_lag)
         keep = [
             ticker
             for ticker in self.tickers
@@ -556,7 +581,9 @@ class Snapshot:
         if remaining.any():  # always observable in practice; never zero
             filled = filled.ffill()
         if filled.isna().any():
-            raise SnapshotError("risk-free series has leading gaps; refusing to substitute zero")
+            raise SnapshotError(
+                "risk-free series has leading gaps; refusing to substitute zero"
+            )
 
         annual = filled.astype(float) / 100.0
         if RF_ANNUAL_TO_MONTHLY == "geometric":
@@ -564,7 +591,9 @@ class Snapshot:
         elif RF_ANNUAL_TO_MONTHLY == "simple":
             monthly = annual / 12.0
         else:  # pragma: no cover - guarded by the constant
-            raise SnapshotError(f"unknown RF_ANNUAL_TO_MONTHLY={RF_ANNUAL_TO_MONTHLY!r}")
+            raise SnapshotError(
+                f"unknown RF_ANNUAL_TO_MONTHLY={RF_ANNUAL_TO_MONTHLY!r}"
+            )
 
         if RF_ALIGN == "prior_month":
             monthly = monthly.shift(1)
@@ -591,7 +620,11 @@ def load_snapshot(snapshot_id: str, *, verify: bool = True) -> Snapshot:
         raise SnapshotError(f"snapshot not found: {path}")
 
     manifest_path = path / MANIFEST_FILE
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    manifest = (
+        json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest_path.exists()
+        else {}
+    )
 
     if verify and manifest.get("sha256"):
         for name, digest in manifest["sha256"].items():
@@ -599,7 +632,9 @@ def load_snapshot(snapshot_id: str, *, verify: bool = True) -> Snapshot:
             if not target.exists():
                 raise SnapshotError(f"snapshot {snapshot_id} missing {name}")
             if sha256_file(target) != digest:
-                raise SnapshotError(f"snapshot {snapshot_id} failed integrity check on {name}")
+                raise SnapshotError(
+                    f"snapshot {snapshot_id} failed integrity check on {name}"
+                )
 
     prices = pd.read_parquet(path / PRICE_FILE)
     prices.columns = prices.columns.set_names(["field", "ticker"])
@@ -607,7 +642,11 @@ def load_snapshot(snapshot_id: str, *, verify: bool = True) -> Snapshot:
     rf = pd.read_parquet(path / RF_FILE)
     universe = pd.read_csv(path / UNIVERSE_FILE, dtype=str).fillna("")
 
-    quality = (path / QUALITY_FILE).read_text(encoding="utf-8") if (path / QUALITY_FILE).exists() else ""
+    quality = (
+        (path / QUALITY_FILE).read_text(encoding="utf-8")
+        if (path / QUALITY_FILE).exists()
+        else ""
+    )
 
     return Snapshot(
         snapshot_id=snapshot_id,
@@ -647,8 +686,21 @@ def latest_snapshot() -> str:
 # run (spec §10.4).
 
 PHASE1_UNIVERSE = [
-    "SPY", "IWM", "EFA", "EEM", "TLT", "IEF", "SHY", "LQD", "HYG",
-    "TIP", "GLD", "DBC", "VNQ", "RWX", "BIL",
+    "SPY",
+    "IWM",
+    "EFA",
+    "EEM",
+    "TLT",
+    "IEF",
+    "SHY",
+    "LQD",
+    "HYG",
+    "TIP",
+    "GLD",
+    "DBC",
+    "VNQ",
+    "RWX",
+    "BIL",
 ]
 
 
@@ -668,7 +720,9 @@ def load_monthly_returns(tickers=None, start="2007-01-01", end=None, use_cache=T
     if use_cache and cache_file.exists():
         return pd.read_parquet(cache_file)
 
-    raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False)["Close"]
+    raw = yf.download(tickers, start=start, end=end, auto_adjust=True, progress=False)[
+        "Close"
+    ]
     monthly = raw.resample("ME").last().pct_change().dropna(how="all")
     monthly = monthly.dropna(axis=1, thresh=int(0.9 * len(monthly))).dropna(how="any")
     monthly.to_parquet(cache_file)
@@ -677,5 +731,9 @@ def load_monthly_returns(tickers=None, start="2007-01-01", end=None, use_cache=T
 
 def load_risk_free_rate(start="2007-01-01", end=None):
     """LEGACY Phase 1 rf (BIL proxy). Do not use (protocol §5.4.6)."""
-    warnings.warn("data.load_risk_free_rate is superseded by Snapshot.rf_monthly", DeprecationWarning, stacklevel=2)
+    warnings.warn(
+        "data.load_risk_free_rate is superseded by Snapshot.rf_monthly",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     return load_monthly_returns(tickers=["BIL"], start=start, end=end)["BIL"]

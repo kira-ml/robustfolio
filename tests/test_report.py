@@ -74,14 +74,24 @@ def make_results(**alphas: float) -> dict[str, BacktestResult]:
 # Outcome table
 # --------------------------------------------------------------------------- #
 
+
 def test_outcome_table_covers_every_method_and_cost_level():
     outcomes = reporting.outcome_table(make_results(), bootstrap=False)
 
     assert list(outcomes.index) == list(METHOD_IDS)
     for level in COST_LEVELS_BPS:
         assert f"net_sharpe_{level}bps" in outcomes.columns
-    for column in ("net_sharpe", "gross_sharpe_diagnostic", "cost_drag", "turnover_annualized",
-                   "max_drawdown", "cvar95", "skew", "kurtosis", "autocorr1"):
+    for column in (
+        "net_sharpe",
+        "gross_sharpe_diagnostic",
+        "cost_drag",
+        "turnover_annualized",
+        "max_drawdown",
+        "cvar95",
+        "skew",
+        "kurtosis",
+        "autocorr1",
+    ):
         assert column in outcomes.columns
 
 
@@ -90,14 +100,18 @@ def test_net_sharpe_declines_with_the_cost_level():
         {"B1": make_result("B1", turnover=0.25)}, bootstrap=False
     )
 
-    series = [float(outcomes.loc["B1", f"net_sharpe_{level}bps"]) for level in COST_LEVELS_BPS]
+    series = [
+        float(outcomes.loc["B1", f"net_sharpe_{level}bps"]) for level in COST_LEVELS_BPS
+    ]
 
     assert series == sorted(series, reverse=True), "net Sharpe must fall as costs rise"
     assert series[0] > series[-1]
 
 
 def test_gross_sharpe_is_above_net_sharpe_and_cost_drag_is_the_difference():
-    outcomes = reporting.outcome_table({"B1": make_result("B1", turnover=0.25)}, bootstrap=False)
+    outcomes = reporting.outcome_table(
+        {"B1": make_result("B1", turnover=0.25)}, bootstrap=False
+    )
 
     row = outcomes.loc["B1"]
 
@@ -130,6 +144,7 @@ def test_bootstrap_columns_appear_only_when_requested():
 # --------------------------------------------------------------------------- #
 # Fold table
 # --------------------------------------------------------------------------- #
+
 
 def test_fold_table_advantage_is_exact_when_the_paths_differ_by_a_constant():
     """Same seed -> the same draw, so the advantage is the known constant."""
@@ -165,6 +180,7 @@ def test_fold_table_refuses_a_baseline_on_a_different_calendar():
 # --------------------------------------------------------------------------- #
 # Decision rule
 # --------------------------------------------------------------------------- #
+
 
 def test_best_baseline_is_the_one_with_the_highest_net_sharpe():
     results = make_results(B1=0.002, B2=0.009, B3=0.004, B4=0.001, B5=0.003)
@@ -218,9 +234,15 @@ def test_a_candidate_clearly_ahead_satisfies_every_clause():
     assert detail["M1"].folds.shape[0] == N_FOLDS
 
 
-def test_a_candidate_ahead_by_less_than_the_materiality_threshold_is_partial_only():
+def test_a_candidate_below_the_materiality_threshold_is_a_failure():
     """A +0.05 Sharpe edge: real enough to win every fold, far too small to clear
-    §6.1's PSR bar against the best baseline or §6.2's 0.20 gap."""
+    §6.1's PSR bar against the best baseline or §6.2's 0.20 gap.
+
+    The candidate passes the robustness gates, so the pre-2026-11-29 code called
+    it PARTIAL. Protocol §6.4's explicit failure sentence says failing 1 or 2 is
+    FAILURE; the robustness gates cannot turn an insignificant, immaterial
+    candidate into a partial success. Finding F35 (DEC-20261129-045).
+    """
     results = make_results(M1=0.005 + 0.05 * 0.04 / np.sqrt(12))
     outcomes = reporting.outcome_table(results, bootstrap=False)
 
@@ -235,7 +257,25 @@ def test_a_candidate_ahead_by_less_than_the_materiality_threshold_is_partial_onl
     assert not row["statistical"]
     assert not row["material"]
     assert row["robust"], "it wins every fold and every cost level"
-    assert row["verdict"] == "PARTIAL"
+    assert row["verdict"] == "FAILURE"
+
+
+def test_the_verdict_taxonomy_follows_the_failure_sentence():
+    """Every combination of §6.4's three conditions has one verdict.
+
+    The "vice versa" clause of §6.4 would make a robust-but-insignificant
+    candidate PARTIAL, while its failure sentence makes it FAILURE. The
+    implementation follows the failure sentence, and this test pins that choice
+    so a future edit cannot quietly restore the more generous reading.
+    """
+    assert reporting.classify_verdict(True, True, True) == "SUCCESS"
+    assert reporting.classify_verdict(True, True, False) == "PARTIAL"
+    assert reporting.classify_verdict(True, False, True) == "FAILURE"
+    assert reporting.classify_verdict(False, True, True) == "FAILURE"
+    assert reporting.classify_verdict(True, False, False) == "FAILURE"
+    assert reporting.classify_verdict(False, True, False) == "FAILURE"
+    assert reporting.classify_verdict(False, False, True) == "FAILURE"
+    assert reporting.classify_verdict(False, False, False) == "FAILURE"
 
 
 def test_a_baseline_missing_from_the_table_is_an_error():
@@ -259,11 +299,21 @@ def test_decisions_cover_the_registered_candidates_only():
 # Manifest and rendering
 # --------------------------------------------------------------------------- #
 
+
 def test_manifest_records_the_things_a_reproduction_needs():
     payload = reporting.manifest("some-snapshot-id")
 
-    for key in ("generated_utc", "snapshot_id", "git_commit", "protocol_version",
-                "spec_version", "seed", "bootstrap", "environment", "dsr_family_size"):
+    for key in (
+        "generated_utc",
+        "snapshot_id",
+        "git_commit",
+        "protocol_version",
+        "spec_version",
+        "seed",
+        "bootstrap",
+        "environment",
+        "dsr_family_size",
+    ):
         assert key in payload
     assert payload["snapshot_id"] == "some-snapshot-id"
     assert payload["bootstrap"]["replications"] == 2000
@@ -301,7 +351,15 @@ def test_report_writes_every_artefact_and_labels_itself_exploratory(tmp_path):
 
     written = run.write(tmp_path)
 
-    assert set(written) >= {"manifest", "outcomes", "decisions", "report", "folds_M1", "calibration", "design"}
+    assert set(written) >= {
+        "manifest",
+        "outcomes",
+        "decisions",
+        "report",
+        "folds_M1",
+        "calibration",
+        "design",
+    }
     payload = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert payload["snapshot_id"] == "snap"
     assert payload["git_commit"]
@@ -357,6 +415,7 @@ def test_report_renders_with_bootstrap_intervals(tmp_path):
 # §7.8 calibration wiring
 # --------------------------------------------------------------------------- #
 
+
 def test_calibration_table_reports_coverage_with_all_of_its_inputs():
     frame = reporting.calibration_table({"B1": make_result("B1")}, window=60)
 
@@ -402,6 +461,7 @@ def test_calibration_can_be_switched_off():
 # Finding F15 design / detectability table
 # --------------------------------------------------------------------------- #
 
+
 def test_design_table_reports_rho_and_the_paired_difference():
     results = make_results(M1=0.020)
     outcomes = reporting.outcome_table(results, bootstrap=False)
@@ -429,6 +489,8 @@ def test_design_table_marks_itself_as_not_a_registered_metric():
     frame = reporting.design_diagnostics(results, decisions)
 
     assert not frame["is_registered_metric"].any()
-    text = reporting.build_report(results, snapshot_id="snap", bootstrap=False).to_markdown()
+    text = reporting.build_report(
+        results, snapshot_id="snap", bootstrap=False
+    ).to_markdown()
     assert "Design and detectability" in text
     assert "Not a registered metric" in text

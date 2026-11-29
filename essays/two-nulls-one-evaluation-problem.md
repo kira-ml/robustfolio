@@ -15,7 +15,7 @@ Both produced nulls. They are not the same kind of null, and that is the point. 
 | | **Robustfolio** | **Epistemic DRO** |
 |---|---|---|
 | Question | Do robust portfolio methods beat plain baselines under a frozen protocol? | Does ML epistemic uncertainty improve a DRO mean-CVaR portfolio, net of costs, out of sample? |
-| Design | 7 methods, 18 US ETFs, 168 out-of-sample months, 14 folds, 1,176 certified solves | 72 ETFs; three pre-registered attempts; v2/v3 stopped before the 2025–2026 holdout |
+| Design | 7 methods, 18 US ETFs, 168 out-of-sample months, 14 folds, 1,176 method-rebalances | 72 ETFs; three pre-registered attempts; v2/v3 stopped before the 2025–2026 holdout |
 | Verdict | Both treatments fail the frozen decision rule | H1 tail improvement fails; H2 non-inferiority passes; H3 ablation fails |
 | Status | Exploratory US sample; external country replication (protocol dated 2026-11-05; freeze not independently verified) | Methods study; holdout untouched |
 
@@ -25,13 +25,13 @@ The designs share a discipline rather than a codebase: point-in-time eligibility
 
 ## The first null: a win too small for the test to see
 
-Robustfolio compared five baselines and two treatments on 18 US ETFs over 168 months. The best baseline was `B3`, plain sample-covariance, sample-mean MVO — the method the project set out to critique. The best treatment, `M2`, earned a net Sharpe of 0.8538 against `B3`'s 0.7896. That is a gap of **+0.064**.
+Robustfolio compared five baselines and two treatments on 18 US ETFs over 168 months. The best baseline was `B3`, plain sample-covariance, sample-mean MVO — the method the project set out to critique. The best treatment, `M2`, earned a net Sharpe of 0.8535 against `B3`'s 0.7896. That is a gap of **+0.064**.
 
 The frozen rule required a **0.20** materiality bar and a probabilistic Sharpe ratio of **0.95** against the best baseline. `M2`'s PSR was **0.587**. Both candidates returned **FAILURE**.
 
-The tempting reading is that the method failed. The more useful reading is that the test could not have succeeded. The registered PSR gate is a *level* test: it needed an observed gap of about **0.478** to certify a 0.20 effect, and its 80%-power minimum detectable effect was about **0.72**. The paired test, which the gate does not use, was powered to separate roughly 0.13–0.20; there `M2` was **+0.064 [−0.011, +0.147]**, with a 90% upper bound that rules out a 0.20 advantage.
+The tempting reading is that the method failed. The more useful reading is that the test could not have succeeded. The registered PSR gate is a *level* test: it needed an observed gap of about **0.478** to certify a 0.20 effect. Its 80%-power minimum detectable effect was about **0.72** under an independence approximation; under the paired design actually run it is about **0.57**, and the rule returns SUCCESS in **0 of 4,000** simulated draws at the 0.20 bar. The paired test, which the gate does not use, was powered to separate roughly 0.13–0.20; there `M2` was **+0.064 [−0.012, +0.147]**. Because the first sample is exploratory, that upper bound is a descriptive bound, not a confirmatory exclusion.
 
-So the result is narrower than either "the method works" or "the method fails." The data are consistent with a small advantage, and inconsistent with a material one. The US sample remains **exploratory**, because the registered confirmatory test's answer was observed before it ran (finding F26). The hypotheses are **untested, not falsified**.
+So the result is narrower than either "the method works" or "the method fails." The data are consistent with a small advantage; the paired interval's upper bound is below the materiality bar, but the run is exploratory, so that is a descriptive bound, not a confirmatory exclusion. The US sample remains **exploratory**, because the registered confirmatory test's answer was observed before it ran (finding F26). The hypotheses are **untested, not falsified**.
 
 The country replication made the evaluation problem visible from another direction. On 18 country ETFs over 252 months, the best baseline changed from sample MVO to **equal weight**, and the treatment edge did not replicate. The comparator was not a fixed feature of the world. It was a property of the sample.
 
@@ -93,7 +93,7 @@ That is a 2027 decision, not a November one. The November deliverable is the reu
 
 ## What this does not say
 
-Neither project claims alpha, market-beating performance, investability, or live readiness. Robustfolio's US sample is exploratory and its hypotheses are untested; its country sample is a pre-specified external replication, but the repository does not independently establish that the protocol was frozen before execution, so it is not labeled confirmatory. Epistemic DRO is a methods study on a current-listed ETF universe, not a survivorship-free production backtest; H2 is a non-inferiority pass, not evidence of superiority. Its gate and effect-size study is a **post-hoc methods audit**, not a new experiment. Neither project used the 2025–2026 holdout. Nothing here is investment advice.
+Neither project claims alpha, market-beating performance, investability, or live readiness. Robustfolio's US sample is exploratory and its hypotheses are untested; its country sample is an external replication, but the repository does not independently establish that the protocol was frozen before execution, so it is not labeled confirmatory. Epistemic DRO is a methods study on a current-listed ETF universe, not a survivorship-free production backtest; H2 is a non-inferiority pass, not evidence of superiority. Its gate and effect-size study is a **post-hoc methods audit**, not a new experiment. Neither project used the 2025–2026 holdout. Nothing here is investment advice.
 
 The two nulls are useful because the evaluation was designed to make them informative. That is the part worth reusing.
 

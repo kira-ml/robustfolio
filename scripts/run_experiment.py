@@ -74,6 +74,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="skip the structural check; the certificate still enforces itself per rebalance",
     )
+    parser.add_argument(
+        "--eligibility-lag",
+        type=int,
+        default=0,
+        metavar="MONTHS",
+        help=(
+            "lag the eligibility data (history/ADV/price) by MONTHS while "
+            "keeping membership windows at t; 0 preserves the frozen run"
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -83,7 +93,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.snapshot is None:
         ids = list_snapshots()
         if not ids:
-            print("no snapshot on disk; run scripts/build_snapshot.py first", file=sys.stderr)
+            print(
+                "no snapshot on disk; run scripts/build_snapshot.py first",
+                file=sys.stderr,
+            )
             return 2
         args.snapshot = ids[0]
     if args.out is None:
@@ -97,16 +110,22 @@ def main(argv: list[str] | None = None) -> int:
     print(f"snapshot   : {args.snapshot}")
     print(f"universe   : {returns.shape[1]} tickers, {returns.shape[0]} months")
     print(f"out        : {args.out}")
-    print(f"status     : EXPLORATORY (DEC-20261015-012); not the confirmatory experiment")
+    print(
+        f"status     : EXPLORATORY (DEC-20261015-012); not the confirmatory experiment"
+    )
     print()
-    print(f"{'method':<8}{'rebalances':>11}{'folds':>7}{'turnover':>10}{'net ann':>10}{'gross ann':>11}{'s':>8}")
+    print(
+        f"{'method':<8}{'rebalances':>11}{'folds':>7}{'turnover':>10}{'net ann':>10}{'gross ann':>11}{'s':>8}"
+    )
     print("-" * 62)
 
     results: dict[str, backtest.BacktestResult] = {}
     started = time.time()
     for method in backtest.METHOD_IDS:
         began = time.time()
-        result = backtest.run_method(snapshot, method)
+        result = backtest.run_method(
+            snapshot, method, eligibility_lag_months=args.eligibility_lag
+        )
         results[method] = result
         print(
             f"{method:<8}{len(result.weights):>11}{result.folds.nunique():>7}"
@@ -117,15 +136,19 @@ def main(argv: list[str] | None = None) -> int:
         )
     elapsed = time.time() - started
     print("-" * 62)
-    print(f"{len(results)} methods, {sum(len(r.weights) for r in results.values())} rebalances, "
-          f"{elapsed:.1f}s")
+    print(
+        f"{len(results)} methods, {sum(len(r.weights) for r in results.values())} rebalances, "
+        f"{elapsed:.1f}s"
+    )
 
     if not args.skip_certify:
         problems = []
         for method, result in results.items():
             over = (result.diagnostics["residual"].astype(float) > 1e-7).sum()
             if over:
-                problems.append(f"{method}: {over} rebalances failed the acceptance certificate")
+                problems.append(
+                    f"{method}: {over} rebalances failed the acceptance certificate"
+                )
             if len(result.weights) != 168 or result.folds.nunique() != 14:
                 problems.append(
                     f"{method}: {len(result.weights)} rebalances / "
@@ -136,9 +159,14 @@ def main(argv: list[str] | None = None) -> int:
             for problem in problems:
                 print(f"STRUCTURAL FAILURE: {problem}", file=sys.stderr)
             return 1
-        print("certificate: every rebalance accepted (spec 5.6); structure matches protocol 13.1")
+        print(
+            "certificate: every rebalance accepted (spec 5.6); structure matches protocol 13.1"
+        )
 
-    kwargs = {"bootstrap": not args.no_bootstrap, "calibration_window": not args.no_calibration}
+    kwargs = {
+        "bootstrap": not args.no_bootstrap,
+        "calibration_window": not args.no_calibration,
+    }
     if args.family_size is not None:
         kwargs["family_size"] = args.family_size
     run = reporting.build_report(results, snapshot_id=args.snapshot, rf=rf, **kwargs)
@@ -156,7 +184,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if run.calibration is not None and len(run.calibration):
         print()
-        print("calibration of next-month return intervals (spec 7.8, return half only):")
+        print(
+            "calibration of next-month return intervals (spec 7.8, return half only):"
+        )
         for method, row in run.calibration.iterrows():
             print(
                 f"  {method}: coverage {row['coverage']:.3f} "
@@ -165,6 +195,20 @@ def main(argv: list[str] | None = None) -> int:
             )
 
     written = run.write(args.out)
+
+    # Record the eligibility convention in the manifest. The frozen run uses 0;
+    # the 2026-11-27 audit's corrected run uses 1. This is written after the
+    # report so the report itself remains a pure function of the results.
+    if "manifest" in written:
+        import json
+
+        manifest_path = written["manifest"]
+        manifest_payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_payload["eligibility_lag_months"] = int(args.eligibility_lag)
+        manifest_path.write_text(
+            json.dumps(manifest_payload, indent=2) + "\n", encoding="utf-8"
+        )
+
     print()
     print(f"wrote {len(written)} files to {args.out}")
     for name in ("manifest", "outcomes", "decisions", "calibration", "report"):

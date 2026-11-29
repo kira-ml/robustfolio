@@ -76,7 +76,10 @@ class Solution:
 # Shared validation
 # --------------------------------------------------------------------------- #
 
-def _check_inputs(mu: pd.Series, cov: pd.DataFrame, max_weight: float) -> tuple[np.ndarray, np.ndarray, list[str]]:
+
+def _check_inputs(
+    mu: pd.Series, cov: pd.DataFrame, max_weight: float
+) -> tuple[np.ndarray, np.ndarray, list[str]]:
     if not isinstance(cov, pd.DataFrame):
         raise TypeError("cov must be a pandas DataFrame")
     if not cov.index.equals(cov.columns):
@@ -147,7 +150,9 @@ def _solved(problem: cp.Problem, n: int, *, label: str) -> None:
             tol_feas=SOLVER_TOL,
         )
     except Exception as exc:  # noqa: BLE001 - re-raised with the fold's identity
-        raise SolverFailure(f"{label}: solver raised {type(exc).__name__}: {exc}") from exc
+        raise SolverFailure(
+            f"{label}: solver raised {type(exc).__name__}: {exc}"
+        ) from exc
     if problem.status not in (cp.OPTIMAL, cp.OPTIMAL_INACCURATE):
         raise SolverFailure(f"{label}: solver status {problem.status!r}, not optimal")
 
@@ -172,6 +177,7 @@ def _max_violation(problem: cp.Problem) -> float:
 # --------------------------------------------------------------------------- #
 # Optimality certificate, from the primal solution alone
 # --------------------------------------------------------------------------- #
+
 
 def _mvo_residual(
     w: np.ndarray,
@@ -303,7 +309,11 @@ def _mvo_residual(
 
     gap = lower - upper  # <= 0 exactly when the KKT system is satisfiable
     value = max(0.0, 0.5 * gap) if np.isfinite(gap) else 0.0
-    nu = 0.5 * (lower + upper) if np.isfinite(lower) and np.isfinite(upper) else float("nan")
+    nu = (
+        0.5 * (lower + upper)
+        if np.isfinite(lower) and np.isfinite(upper)
+        else float("nan")
+    )
 
     return float(value), {
         "nu": nu,
@@ -319,6 +329,7 @@ def _mvo_residual(
 # --------------------------------------------------------------------------- #
 # Mean-variance family (B3, B5, M1, M2, and the B3 uncapped diagnostic)
 # --------------------------------------------------------------------------- #
+
 
 def mean_variance(
     mu: pd.Series,
@@ -440,6 +451,7 @@ def minimum_variance(
 # Risk parity (B2)
 # --------------------------------------------------------------------------- #
 
+
 def _ccd_risk_budgeting(
     sigma: np.ndarray,
     budgets: np.ndarray,
@@ -484,7 +496,9 @@ def _ccd_risk_budgeting(
     raise SolverFailure("risk parity: coordinate descent did not converge")
 
 
-def _erc_residual(w: np.ndarray, sigma: np.ndarray, cap: float, tol: float = 1e-7) -> float:
+def _erc_residual(
+    w: np.ndarray, sigma: np.ndarray, cap: float, tol: float = 1e-7
+) -> float:
     """Max pairwise difference of risk contributions among *uncapped* assets.
 
     Spec §5.3: "max_{i,j} |RC_i - RC_j| < 1e-8 among uncapped assets". The
@@ -609,7 +623,10 @@ def risk_parity(
 # Acceptance
 # --------------------------------------------------------------------------- #
 
-def _accept(label: str, violation: float, residual: float, *, solver_status: str | None = None) -> None:
+
+def _accept(
+    label: str, violation: float, residual: float, *, solver_status: str | None = None
+) -> None:
     """Spec §5.6 acceptance. Either check failing aborts the run.
 
     ``solver_status`` is carried into the message on purpose. The failure this
@@ -618,7 +635,9 @@ def _accept(label: str, violation: float, residual: float, *, solver_status: str
     conditions", which is finding F17's whole point. Naming the self-report in
     the error is what makes that disagreement legible in a log.
     """
-    reported = f" (solver reported {solver_status!r})" if solver_status is not None else ""
+    reported = (
+        f" (solver reported {solver_status!r})" if solver_status is not None else ""
+    )
     if violation > ACCEPT_TOL:
         raise SolverFailure(
             f"{label}: max constraint violation {violation:.3e} > {ACCEPT_TOL:.0e}{reported}"

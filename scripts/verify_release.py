@@ -157,16 +157,39 @@ HEADLINE_METRIC = "net_sharpe"
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--archive", type=Path, required=True,
-                        help="release snapshot archive (.tar.gz)")
-    parser.add_argument("--run", type=Path, required=True,
-                        help="published run directory: outcomes.csv and decisions.csv")
-    parser.add_argument("--expect-sha256", default=None,
-                        help="digest quoted in the release notes; the archive must match it")
-    parser.add_argument("--headline-bps", type=int, default=None,
-                        help="headline cost level; defaults to the frozen value")
-    parser.add_argument("--keep", type=Path, default=None,
-                        help="extract the snapshot here instead of a temporary directory")
+    parser.add_argument(
+        "--archive", type=Path, required=True, help="release snapshot archive (.tar.gz)"
+    )
+    parser.add_argument(
+        "--run",
+        type=Path,
+        required=True,
+        help="published run directory: outcomes.csv and decisions.csv",
+    )
+    parser.add_argument(
+        "--expect-sha256",
+        default=None,
+        help="digest quoted in the release notes; the archive must match it",
+    )
+    parser.add_argument(
+        "--headline-bps",
+        type=int,
+        default=None,
+        help="headline cost level; defaults to the frozen value",
+    )
+    parser.add_argument(
+        "--eligibility-lag",
+        type=int,
+        default=0,
+        help="eligibility lag in months; 0 for the pre-correction run, "
+        "1 for the corrected published-run-lagged tables",
+    )
+    parser.add_argument(
+        "--keep",
+        type=Path,
+        default=None,
+        help="extract the snapshot here instead of a temporary directory",
+    )
     return parser.parse_args(argv)
 
 
@@ -231,14 +254,19 @@ def compare(
     # also measured against a tolerance: that would let a different experiment
     # pass as a rounding difference.
     numeric = [
-        c for c in shared
+        c
+        for c in shared
         if pd.api.types.is_numeric_dtype(recomputed[c]) and c not in EXACT_COLUMNS
     ]
 
     if numeric:
-        diff = (recomputed[numeric].astype(float) - published[numeric].astype(float)).abs()
+        diff = (
+            recomputed[numeric].astype(float) - published[numeric].astype(float)
+        ).abs()
         worst = float(diff.max().max())
-        offenders = [column for column in diff.columns if float(diff[column].max()) > tolerance]
+        offenders = [
+            column for column in diff.columns if float(diff[column].max()) > tolerance
+        ]
     else:
         worst, offenders = 0.0, []
 
@@ -251,8 +279,12 @@ def compare(
             )
 
     if HEADLINE_METRIC in shared:
-        order_new = list(recomputed[HEADLINE_METRIC].astype(float).sort_values(ascending=False).index)
-        order_pub = list(published[HEADLINE_METRIC].astype(float).sort_values(ascending=False).index)
+        order_new = list(
+            recomputed[HEADLINE_METRIC].astype(float).sort_values(ascending=False).index
+        )
+        order_pub = list(
+            published[HEADLINE_METRIC].astype(float).sort_values(ascending=False).index
+        )
         if order_new != order_pub:
             problems.append(
                 f"ranking by {HEADLINE_METRIC} differs: {order_new} vs {order_pub}"
@@ -260,8 +292,12 @@ def compare(
 
         baselines = [b for b in reporting.BASELINE_IDS if b in recomputed.index]
         if baselines:
-            best_new = max(baselines, key=lambda b: float(recomputed.loc[b, HEADLINE_METRIC]))
-            best_pub = max(baselines, key=lambda b: float(published.loc[b, HEADLINE_METRIC]))
+            best_new = max(
+                baselines, key=lambda b: float(recomputed.loc[b, HEADLINE_METRIC])
+            )
+            best_pub = max(
+                baselines, key=lambda b: float(published.loc[b, HEADLINE_METRIC])
+            )
             if best_new != best_pub:
                 problems.append(
                     f"best baseline differs: {best_new} vs {best_pub}. Every candidate "
@@ -302,13 +338,16 @@ def compare_decisions(
     published = published.loc[recomputed.index, shared]
 
     numeric = [
-        c for c in shared
+        c
+        for c in shared
         if c not in DECISION_EXACT_COLUMNS
         and pd.api.types.is_numeric_dtype(recomputed[c])
         and pd.api.types.is_numeric_dtype(published[c])
     ]
     if numeric:
-        diff = (recomputed[numeric].astype(float) - published[numeric].astype(float)).abs()
+        diff = (
+            recomputed[numeric].astype(float) - published[numeric].astype(float)
+        ).abs()
         worst = float(diff.max().max())
         offenders = [c for c in diff.columns if float(diff[c].max()) > tolerance]
     else:
@@ -340,7 +379,10 @@ def main(argv: list[str] | None = None) -> int:
         expected = sidecar.read_text(encoding="utf-8").split()[0]
         print(f"expected sha : {expected}  (from {sidecar.name})")
     if expected is not None and expected.strip().lower() != digest:
-        print("\nMISMATCH: the archive does not match the published digest", file=sys.stderr)
+        print(
+            "\nMISMATCH: the archive does not match the published digest",
+            file=sys.stderr,
+        )
         return 1
 
     run_dir = Path(args.run)
@@ -364,8 +406,17 @@ def main(argv: list[str] | None = None) -> int:
         if not ids:
             raise VerificationError(f"no snapshot inside {snapshot_dir}")
         snapshot = data_mod.load_snapshot(ids[0], verify=True)
-        results = {m: backtest.run_method(snapshot, m) for m in backtest.METHOD_IDS}
-        kwargs = {"rf": snapshot.rf_monthly(), "bootstrap": False, "calibration_window": False}
+        results = {
+            m: backtest.run_method(
+                snapshot, m, eligibility_lag_months=args.eligibility_lag
+            )
+            for m in backtest.METHOD_IDS
+        }
+        kwargs = {
+            "rf": snapshot.rf_monthly(),
+            "bootstrap": False,
+            "calibration_window": False,
+        }
         if args.headline_bps is not None:
             kwargs["headline_bps"] = args.headline_bps
         # One path, not two: ``build_report`` is what ``run_experiment.py`` calls to
@@ -391,7 +442,8 @@ def main(argv: list[str] | None = None) -> int:
 
     verdicts = (
         " / ".join(f"{m} {v}" for m, v in recomputed_decisions["verdict"].items())
-        if "verdict" in recomputed_decisions.columns else "not reported"
+        if "verdict" in recomputed_decisions.columns
+        else "not reported"
     )
 
     shared = [column for column in recomputed.columns if column in published.columns]
@@ -403,7 +455,10 @@ def main(argv: list[str] | None = None) -> int:
     print()
 
     if exact_problems or d_problems:
-        print("DECISION MISMATCH -- these are exact quantities, not measurements:", file=sys.stderr)
+        print(
+            "DECISION MISMATCH -- these are exact quantities, not measurements:",
+            file=sys.stderr,
+        )
         for problem in exact_problems + d_problems:
             print(f"  {problem}", file=sys.stderr)
         print(
@@ -419,14 +474,25 @@ def main(argv: list[str] | None = None) -> int:
     if offenders or d_offenders:
         print("MISMATCH beyond tolerance on the following columns:", file=sys.stderr)
         for column in offenders:
-            value = float((recomputed[column].astype(float) - published.loc[recomputed.index, column].astype(float)).abs().max())
+            value = float(
+                (
+                    recomputed[column].astype(float)
+                    - published.loc[recomputed.index, column].astype(float)
+                )
+                .abs()
+                .max()
+            )
             print(f"  {column}: {value:.3e}", file=sys.stderr)
         for column in d_offenders:
             value = float(
                 (
                     recomputed_decisions[column].astype(float)
-                    - published_decisions.loc[recomputed_decisions.index, column].astype(float)
-                ).abs().max()
+                    - published_decisions.loc[
+                        recomputed_decisions.index, column
+                    ].astype(float)
+                )
+                .abs()
+                .max()
             )
             print(f"  decisions.{column}: {value:.3e}", file=sys.stderr)
         print(
@@ -440,18 +506,36 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     if worst == 0.0 and d_worst == 0.0:
-        print("EXACT: the snapshot archive reproduces every published metric bit-for-bit,")
-        print(f"and every decision-bearing quantity is identical -- including the verdict")
+        print(
+            "EXACT: the snapshot archive reproduces every published metric bit-for-bit,"
+        )
+        print(
+            f"and every decision-bearing quantity is identical -- including the verdict"
+        )
         print(f"on both candidates ({verdicts}).")
-        print("(The frozen seed, the frozen tolerance and the immutable snapshot are what")
-        print(" make this an equality rather than an approximation -- on this machine.)")
+        print(
+            "(The frozen seed, the frozen tolerance and the immutable snapshot are what"
+        )
+        print(
+            " make this an equality rather than an approximation -- on this machine.)"
+        )
     else:
-        print(f"WITHIN {TOLERANCE:.0e}: the archive reproduces every published metric to {max(worst, d_worst):.3e}")
-        print("on this machine, and every decision-bearing quantity -- the method set, the")
-        print("window, the cost level, the ranking, the benchmark baseline and the verdict")
+        print(
+            f"WITHIN {TOLERANCE:.0e}: the archive reproduces every published metric to {max(worst, d_worst):.3e}"
+        )
+        print(
+            "on this machine, and every decision-bearing quantity -- the method set, the"
+        )
+        print(
+            "window, the cost level, the ranking, the benchmark baseline and the verdict"
+        )
         print(f"({verdicts}) -- is identical.")
-        print("The residual is not slack in the claim: it is a BLAS kernel chosen from the")
-        print("CPU's features at run time, amplified by the solver's own tolerance. See")
+        print(
+            "The residual is not slack in the claim: it is a BLAS kernel chosen from the"
+        )
+        print(
+            "CPU's features at run time, amplified by the solver's own tolerance. See"
+        )
         print("finding F34 in docs/decision_log.md for how this bound was measured.")
     return 0
 

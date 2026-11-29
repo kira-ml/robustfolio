@@ -38,7 +38,9 @@ def built(tmp_path_factory):
 
 
 def _text(path: Path, pypdf) -> str:
-    return "\n".join(page.extract_text() or "" for page in pypdf.PdfReader(str(path)).pages)
+    return "\n".join(
+        page.extract_text() or "" for page in pypdf.PdfReader(str(path)).pages
+    )
 
 
 def test_it_has_eight_slides(built):
@@ -50,8 +52,17 @@ def test_every_headline_number_is_in_the_pdf(built):
     out, pypdf = built
     text = _text(out, pypdf)
     for value in (
-        "0.8538", "0.72", "0.917", "0.147", "0.064", "0.587",
-        "0.3527", "0.3193", "0.2710",
+        "0.8535",
+        "0.72",
+        "0.57",
+        "0 of 4000",
+        "0.917",
+        "0.147",
+        "0.064",
+        "0.587",
+        "0.3527",
+        "0.3193",
+        "0.2710",
     ):
         assert value in text, f"{value!r} is missing from the rendered carousel"
 
@@ -73,8 +84,8 @@ def test_the_reading_is_stated(built):
         "NOT MATERIAL",
         "paired resampling test",
         "A new market. A different winner",
-        "The benchmark lesson replicated",
-        "The benchmark is the binding constraint",
+        "The benchmark changed",
+        "The benchmark and the gate are the binding constraints",
         "equal weight beat both treatments",
     ):
         assert phrase in text, f"{phrase!r} is missing from the rendered carousel"
@@ -93,18 +104,20 @@ def test_committed_pdf_is_the_same_length(built):
     if not COMMITTED.exists():
         pytest.skip("no committed carousel; scripts/build_paper.py has not been run")
     out, pypdf = built
-    assert len(pypdf.PdfReader(str(COMMITTED)).pages) == len(pypdf.PdfReader(str(out)).pages)
+    assert len(pypdf.PdfReader(str(COMMITTED)).pages) == len(
+        pypdf.PdfReader(str(out)).pages
+    )
 
 
 def test_cap_sweep_reproduces_the_frozen_arm():
     """The 0.30 arm must be the published B3/M1/M2 run, or the sweep is not comparable."""
     records = json.loads(
-        (REPO_ROOT / "docs" / "published-run" / "cap_sweep.json").read_text(encoding="utf-8")
+        (REPO_ROOT / "docs" / "published-run" / "cap_sweep.json").read_text(
+            encoding="utf-8"
+        )
     )
     by_key = {
-        (row["w_max"], row["method"]): row
-        for row in records
-        if row["status"] == "ok"
+        (row["w_max"], row["method"]): row for row in records if row["status"] == "ok"
     }
     outcomes = pd.read_csv(
         REPO_ROOT / "docs" / "published-run" / "outcomes.csv", index_col=0
@@ -117,7 +130,9 @@ def test_cap_sweep_reproduces_the_frozen_arm():
 
 def test_cap_sweep_typ_names_the_incomplete_arm():
     records = json.loads(
-        (REPO_ROOT / "docs" / "published-run" / "cap_sweep.json").read_text(encoding="utf-8")
+        (REPO_ROOT / "docs" / "published-run" / "cap_sweep.json").read_text(
+            encoding="utf-8"
+        )
     )
     text = build_paper.cap_sweep_module(records)
     assert "m1:" in text

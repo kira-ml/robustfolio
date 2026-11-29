@@ -1,13 +1,13 @@
 # Country sample 2 — protocol (freeze not independently verified)
 
 **Version:** 1.1
-**Status:** **Pre-specified protocol; the repository does not independently establish that its final content was frozen before execution.** The sample is reported as an external replication, not a confirmatory test. See [`audit_2026-11-08.md`](audit_2026-11-08.md).
+**Status:** **Protocol, dated before the snapshot; the repository does not independently establish that its final content was frozen before execution.** The sample is reported as an external replication, not a confirmatory test. See [`audit_2026-11-08.md`](audit_2026-11-08.md).
 **Created:** 2026-11-05
 **Owner:** Ken Ira Lacson Talingting
 **Reproduce:** `python scripts/run_country_sample.py`
 **Snapshot:** `yahoo-countryetf-1998-01-01_2026-09-30-2026-11-05-269a4565`
 
-**Claim-status note (2026-11-08).** The protocol file was created at 19:49:16 on 2026-11-05, before the snapshot at 19:49:50. However, it was last written at 20:08:45, after the country results at 19:51:35; the protocol and results were committed together at 20:09:27. The repository therefore cannot establish that the final protocol content was frozen before execution. The sample is retained as a pre-specified external replication. The original protocol text below is preserved.
+**Claim-status note (2026-11-08).** The protocol file was created at 19:49:16 on 2026-11-05, before the snapshot at 19:49:50. However, it was last written at 20:08:45, after the country results at 19:51:35; the protocol and results were committed together at 20:09:27. The repository therefore cannot establish that the final protocol content was frozen before execution. The sample is retained as an external replication. The original protocol text below is preserved.
 
 ---
 

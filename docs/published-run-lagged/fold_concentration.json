@@ -1,0 +1,30 @@
+{
+  "M1": {
+    "folds": 14,
+    "positive_folds": 11,
+    "negative_folds": 3,
+    "zero_folds": 0,
+    "total_advantage": 0.0043907625620399696,
+    "positive_total": 0.005415590226003395,
+    "max_fold": 0.0021916250800015,
+    "net_total_share": 0.4991445219445573,
+    "positive_only_share": 0.40468812974036233,
+    "registered_sharpe_gap": -0.0030216109779983,
+    "verdict": "FAILURE",
+    "registered_max_fold_share": 0.4991445219445453
+  },
+  "M2": {
+    "folds": 14,
+    "positive_folds": 10,
+    "negative_folds": 4,
+    "zero_folds": 0,
+    "total_advantage": 0.00656833935278458,
+    "positive_total": 0.01214084917020108,
+    "max_fold": 0.0033563736924096,
+    "net_total_share": 0.5109927353230768,
+    "positive_only_share": 0.2764529601971829,
+    "registered_sharpe_gap": 0.063885885989117,
+    "verdict": "FAILURE",
+    "registered_max_fold_share": 0.5109927353230643
+  }
+}

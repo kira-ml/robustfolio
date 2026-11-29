@@ -21,6 +21,7 @@ source that produces the committed file. Typst and pypdf are the optional
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -31,7 +32,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 PAPER_DIR = ROOT / "paper"
-PUBLISHED = ROOT / "docs" / "published-run"
+PUBLISHED = ROOT / "docs" / "published-run-lagged"
+if not (PUBLISHED / "paired_inference.json").exists():
+    PUBLISHED = ROOT / "docs" / "published-run"
 COMMITTED_PDF = ROOT / "essays" / "robustfolio-working-paper.pdf"
 
 #: U+2212, which is what ``fmt`` emits and what any interval will contain.
@@ -97,6 +100,7 @@ def paper(tmp_path_factory):
 # Shape of the artefact
 # --------------------------------------------------------------------------- #
 
+
 def test_is_an_a4_working_paper(paper):
     for number, page in enumerate(paper["reader"].pages, start=1):
         box = page.mediabox
@@ -105,18 +109,22 @@ def test_is_an_a4_working_paper(paper):
 
 
 def test_length_is_a_paper_not_a_pamphlet(paper):
-    # 8 pages of argument plus a references page. The bound is wide on purpose:
-    # it catches a build that lost a section or a runaway table, not edit drift.
-    assert 8 <= len(paper["pages"]) <= 12
+    # 8 pages of argument plus references and the claim ledger. The bound is wide
+    # on purpose: it catches a build that lost a section or a runaway table, not
+    # edit drift. The 2026-11-29 decision-reliability sections brought the source
+    # to 16 pages, so the upper bound is 18.
+    assert 8 <= len(paper["pages"]) <= 18
 
 
 # --------------------------------------------------------------------------- #
 # What the document may and may not say
 # --------------------------------------------------------------------------- #
 
+
 def test_title_and_the_fixed_status_phrasing(paper):
     text = paper["text"]
-    assert "The benchmark is the binding constraint" in text
+    assert "Decision reliability in portfolio construction" in text
+    assert "The benchmark and the gate are the binding constraints" in text
     assert "EXPLORATORY AND NON-CONFIRMATORY" in text
     # The public description, quoted from docs/results_reporting_and_claims_policy.md.
     assert "pre-registered, mechanically evaluated, non-confirmatory" in text
@@ -141,7 +149,7 @@ def test_no_prohibited_claim(paper):
         "risk-free profit",
         "gross sharpe",
         "in-sample sharpe",
-        "statistically significant" ,
+        "statistically significant",
     ):
         assert phrase not in text, f"the paper claims {phrase!r}"
 
@@ -155,6 +163,7 @@ def test_no_prohibited_claim(paper):
 # --------------------------------------------------------------------------- #
 # The numbers come from the tables, and only from the tables
 # --------------------------------------------------------------------------- #
+
 
 def _table_strings(paper) -> list[str]:
     """Every measurement the tables contain, in the form the paper prints it."""
@@ -193,8 +202,34 @@ def test_every_table_value_is_in_the_rendered_pdf(paper):
 def test_the_prose_contains_no_measurements(paper):
     """A number typed into ``paper.typ`` would be a second source of truth."""
     source = (PAPER_DIR / "paper.typ").read_text(encoding="utf-8")
-    typed = [value for value in _table_strings(paper) if len(value) >= 5 and value in source]
+    typed = [
+        value for value in _table_strings(paper) if len(value) >= 5 and value in source
+    ]
     assert not typed, f"paper.typ types measurements it should interpolate: {typed}"
+
+
+def test_the_reliability_tables_are_in_the_pdf_and_not_typed(paper):
+    """The new decision-reliability tables get the same treatment as the old ones."""
+    oc = json.loads(
+        (PUBLISHED / "gate_operating_characteristics.json").read_text(encoding="utf-8")
+    )
+    comp = json.loads(
+        (PUBLISHED / "comparator_sensitivity.json").read_text(encoding="utf-8")
+    )
+    text = paper["text"]
+    bar = next(row for row in oc["targets"] if abs(row["target_gap"] - 0.20) < 1e-12)
+    assert _pct(bar["gap_pass"], 1) in text
+    assert _number(oc["mde80"], 2) in text
+    assert _number(comp["margin"]["margin"], 4) in text
+    assert _number(comp["margin"]["ci90_low"], 3) in text
+
+    source = (PAPER_DIR / "paper.typ").read_text(encoding="utf-8")
+    for value in (
+        _number(oc["mde80"], 2),
+        _number(comp["margin"]["margin"], 4),
+        _pct(bar["gap_pass"], 1).replace("%", ""),
+    ):
+        assert value not in source, f"paper.typ types {value!r}"
 
 
 def test_the_paper_reads_its_numbers_from_the_generator():
@@ -225,6 +260,7 @@ def test_sourced_facts_are_in_the_file_that_owns_them():
 # --------------------------------------------------------------------------- #
 # What the tables themselves have to show for the paper's claim to hold
 # --------------------------------------------------------------------------- #
+
 
 def test_every_interval_overlaps_the_baseline(paper):
     """The paper's central reading: the ranking is a ranking of estimates."""

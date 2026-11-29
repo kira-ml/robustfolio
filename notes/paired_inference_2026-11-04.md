@@ -8,6 +8,19 @@
 **Run:** `EXP-X-20261017-003` — 168 months, 18 US ETFs, 7 methods, 10 bps one-way
 **Related:** [`evaluation_protocol.md`](../docs/evaluation_protocol.md) §6.1–§6.4; [`power_and_effective_bets_2026-10-17.md`](power_and_effective_bets_2026-10-17.md) §3(b); [`published-run/decisions.csv`](../docs/published-run/decisions.csv)
 
+> **Correction 2026-11-29.** The 80%-power MDE of 0.72 and the 24% power at 0.20 in
+> this note are an **independence approximation**: they treat the candidate's Sharpe
+> as varying independently around a fixed baseline. The pair actually run is almost
+> the same portfolio, so the difference is much less noisy. Under the paired design
+> the registered gate needs about **0.57** for 80% power and returns SUCCESS in
+> **0 of 4,000** draws at 0.20; see
+> [`../docs/published-run-lagged/gate_operating_characteristics.md`](../docs/published-run-lagged/gate_operating_characteristics.md).
+> The note's qualitative reading — the level gate could not certify the bar — is
+> unchanged, and is stronger than the 24% figure suggested. The 0.72 number is
+> retained as the independence-case sensitivity, not as the design's power.
+> The "rules out a 0.20 advantage" phrasing below is also qualified: the run is
+> exploratory, so the interval is a descriptive bound, not a confirmatory exclusion.
+
 ---
 
 ## 0. What this note is

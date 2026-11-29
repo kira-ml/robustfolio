@@ -1,4 +1,4 @@
-"""Paired inference for the robustfolio run (exploratory, 2026-11-04).
+﻿"""Paired inference for the robustfolio run (exploratory, 2026-11-04).
 
 The registered §6.1 significance gate is a *level* probabilistic Sharpe ratio
 (PSR): the candidate's Sharpe against the best baseline's observed Sharpe. It
@@ -95,7 +95,7 @@ class PairedResult:
     dsr_p: dict[str, float]
     fold_min_delta: float
     fold_max_delta: float
-    folds_positive: int
+    leave_one_out_positive: int
     folds_total: int
 
 
@@ -379,7 +379,7 @@ def analyse(
             dsr_p=dsr_p,
             fold_min_delta=fold_min,
             fold_max_delta=fold_max,
-            folds_positive=folds_pos,
+            leave_one_out_positive=folds_pos,
             folds_total=folds_total,
         )
 

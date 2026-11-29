@@ -1,6 +1,6 @@
 # I tried to break my own result before I published it
 
-*Four defences against fooling yourself, one that failed, and a null I can stand behind.*
+*Four defences against fooling yourself, two that failed, and a null I can stand behind.*
 
 ---
 
@@ -32,7 +32,8 @@ One question, framed so that a wrong answer to it is still worth something:
 > transaction costs — once you adjust for having tried more than one?
 
 The domain is a worked example, not the payload. Eighteen US ETFs on a point-in-time universe, 168
-out-of-sample months, fourteen non-overlapping folds, 1,176 optimiser solves. Five baselines and two
+out-of-sample months, fourteen non-overlapping folds, 1,176 method-rebalances (1,008 optimizer
+constructions, 840 convex QP solves). Five baselines and two
 treatments; each treatment differs from the plain sample-covariance MVO baseline in exactly one
 component: `M1` swaps the sample covariance for a shrinkage estimate; `M2` swaps the sample mean for a
 Black–Litterman posterior.
@@ -46,7 +47,7 @@ one alone is a target you can hit by choosing the wrong thing to measure.
 
 And the answer is **no**. The best baseline is `B3` — plain sample-covariance, sample-mean MVO, which is
 the method the project set out to critique — at a net Sharpe of 0.7896, 90% interval [0.331, 1.318]. The
-strongest candidate, `M2`, reaches 0.8538 with interval [0.426, 1.369]. That is +0.064 against a 0.20
+strongest candidate, `M2`, reaches 0.8535 with interval [0.425, 1.369]. That is +0.064 against a 0.20
 bar, and a PSR of 0.587 against a 0.95 bar. Both candidates return **FAILURE**.
 
 Two disclosures, stated once and meant: this run is **exploratory and non-confirmatory**, so it may not
@@ -66,9 +67,10 @@ It makes it impossible to move the bar after seeing the number. Impossible to sw
 that flatters the candidate. Impossible to quietly drop a method that embarrassed you. The protocol, the
 method spec, the thresholds and the decision rule are versioned files that were frozen and dated before
 the run; where a reading was ambiguous, it is disclosed rather than resolved in whichever direction helps
-(findings **F24** and **F25**: two readings were under-specified, and the F25 one — fold wins counted on
-net Sharpe, the concentration clause on the per-fold mean return difference — *is what produces this
-verdict*, so it is stated in the claims policy rather than chosen after the fact).
+(findings **F24** and **F25**: two readings were under-specified. The F25 reading — fold wins counted on
+net Sharpe, the concentration clause on the per-fold mean return difference — changes the concentration
+gate, not the verdict: under §6.4's explicit failure sentence the PSR and gap fail independently. The
+reading is stated in the claims policy rather than chosen after the fact.)
 
 There is a subtler payoff, and for anyone who works on panels it is the useful part. The standard worry
 with testing several things is multiple testing, and the standard fix is a correction. But if you fire
@@ -100,13 +102,22 @@ And a test can pass for the wrong reason, which has to be said out loud. One tes
 nothing to bite on. It is recorded as a skip with the reason, not as a pass. A green check with no
 power behind it is worse than a red one, because it buys silence.
 
+The suite also did not prove the absence of leakage, and this is the correction I would most want a
+reader to see. It tested truncation inside the estimator, not the date at which the harness asked for
+eligibility. The harness formed month-$t$ weights from data through $t-1$ but called `eligible(t)`,
+and eligibility used month-$t$ price and trailing volume. One fund crossed the liquidity floor seven
+times; the harness traded it on the crossing month's volume. An independent review found it. The
+corrected run reads the filters at $t-1$, moves the headline gap by less than 0.001, and leaves every
+verdict unchanged. A mechanical defence is only as good as the question it asks.
+
 ## Defence 3 — certify the numerics
 
 This is where the project spent most of its effort, and it is where the best story is, so I have kept it
 in full.
 
-Every one of the 1,176 rebalances is checked against a primal KKT residual, and no rebalance is allowed
-to fall back to a different solver. The result: 1,176 solves, zero rejections, worst residual 1.49e-11
+Every one of the 840 convex QP solves is checked against a primal KKT residual, the 168 risk-parity
+constructions against an ERC residual, and no rebalance is allowed to fall back to a different
+solver. The result: 1,008 optimizer constructions, zero rejections, worst KKT residual 1.49e-11
 against an acceptance tolerance of 1e-7 — about 6,700 times inside the bar. On its own that sentence is
 almost worthless, because it describes the final state. What makes it worth something is the three
 separate occasions on which **the certificate itself was wrong**:
@@ -183,7 +194,7 @@ fail the significance test against the benchmark. Two honest statistics, pointed
 questions, disagreeing — and the protocol says you must answer both. A single number would have hidden
 the entire finding.
 
-## The defence that failed
+## The defence that could not be restored
 
 Now the part I would want a reader to attack.
 
@@ -207,11 +218,12 @@ re-designation does not repair it — it just names it correctly.
 ## The result, read properly
 
 Here is why the null is worth more than a shrug. The candidates' return series correlate with the best
-baseline at ρ = 0.9845 and 0.9856. The paired test gives `M2` +0.064 [−0.011, +0.147] and `M1` −0.004
-[−0.096, +0.080]. `M2` is plausibly a little better, but the 90% interval includes zero, and both are far
-below the 0.20 bar. The effect is **small**, not absent; the 0.20 improvement the design was built to
-detect is the thing the data exclude. (The registered level PSR gate is a different, much less powerful
-test; the correction is in `notes/paired_inference_2026-11-04.md`.)
+baseline at ρ = 0.9845 and 0.9856. The paired test gives `M2` +0.064 [−0.012, +0.147] and `M1` −0.003
+[−0.096, +0.081]. `M2` is plausibly a little better, but the 90% interval includes zero, and both are far
+below the 0.20 bar. The effect is **small**, not absent; the interval's upper bound is below the
+0.20 bar, but the run is exploratory, so that is descriptive, not a confirmatory exclusion. (The
+registered level PSR gate is much less powerful: under the paired design it returns SUCCESS in 0 of
+4,000 draws at 0.20; the correction is in `notes/paired_inference_2026-11-04.md`.)
 
 The diagnostics explain why, and I will label this as what it is: a hypothesis, not a result. Eighteen
 assets, but an effective number of independent bets of only about 3 to 5 — measured by participation
@@ -233,8 +245,9 @@ instead of believing it.
 The four defences transfer to any panel you already work on, and none of them needs a portfolio:
 
 1. **Freeze before looking.** Write the decision rule where you cannot reach it, and date it.
-2. **Prove the absence of leakage mechanically.** "We reviewed it" is not a defence. And record the tests
-   that are vacuous rather than letting them pass.
+2. **Prove the absence of leakage mechanically.** "We reviewed it" is not a defence. Record the tests
+   that are vacuous rather than letting them pass, and test the harness's timestamps, not only the
+   estimator's truncation.
 3. **Certify the numerics.** A solver failure or a library reduction can masquerade as a finding, and the
    certificate is a piece of software too — mine was wrong three times.
 4. **Require significance, materiality and robustness together.** Any one alone is a target.

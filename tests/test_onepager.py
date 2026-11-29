@@ -31,12 +31,15 @@ sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 import make_onepager as onepager  # noqa: E402
 
-PUBLISHED = REPO_ROOT / "docs" / "published-run"
+PUBLISHED = REPO_ROOT / "docs" / "published-run-lagged"
+if not (PUBLISHED / "paired_inference.json").exists():
+    PUBLISHED = REPO_ROOT / "docs" / "published-run"
 
 
 # --------------------------------------------------------------------------- #
 # The numbers come from the tables
 # --------------------------------------------------------------------------- #
+
 
 def test_every_point_estimate_on_the_page_is_the_published_one() -> None:
     """The page is drawn from the published table, not from the prose."""
@@ -44,8 +47,13 @@ def test_every_point_estimate_on_the_page_is_the_published_one() -> None:
 
     drawn = {row["method"]: round(row["point"], 4) for row in data["rows"]}
     assert drawn == {
-        "B1": 0.5482, "B2": 0.4519, "B3": 0.7896, "B4": 0.1820, "B5": 0.7843,
-        "M1": 0.7860, "M2": 0.8538,
+        "B1": 0.5472,
+        "B2": 0.4521,
+        "B3": 0.7896,
+        "B4": 0.1820,
+        "B5": 0.7843,
+        "M1": 0.7866,
+        "M2": 0.8535,
     }
 
 
@@ -73,8 +81,8 @@ def test_the_required_gap_band_is_the_published_threshold() -> None:
     """
     thresholds = onepager.load(PUBLISHED)["thresholds"]
 
-    assert thresholds["gap"] == pytest.approx(0.20, abs=1e-9)   # §6.2, the band
-    assert thresholds["psr"] == pytest.approx(0.95, abs=1e-9)   # §6.1, the p-value bar
+    assert thresholds["gap"] == pytest.approx(0.20, abs=1e-9)  # §6.2, the band
+    assert thresholds["psr"] == pytest.approx(0.95, abs=1e-9)  # §6.1, the p-value bar
 
 
 def test_the_page_says_which_project_it_is() -> None:
@@ -150,6 +158,7 @@ def test_the_page_requires_the_headline_cost_it_says_it_uses() -> None:
 # The words the policy requires are on it
 # --------------------------------------------------------------------------- #
 
+
 def test_the_page_uses_the_policy_fixed_phrasing_verbatim() -> None:
     """E3 SS3 fixes the words, so the page may not paraphrase them.
 
@@ -203,6 +212,7 @@ def test_every_borrowed_fact_is_still_in_the_file_that_owns_it() -> None:
 # It is one page
 # --------------------------------------------------------------------------- #
 
+
 def test_the_page_fits_on_one_sheet(tmp_path: Path) -> None:
     """Overflow is silent: the last block is simply cut off.
 
@@ -247,8 +257,11 @@ def test_the_margin_check_can_see_a_breach() -> None:
     try:
         assert onepager.margin_breaches(fig) == [], "the page itself is clean"
         fig.text(
-            onepager.MARGIN_X, 0.5, "x" * 400,
-            fontsize=8.0, fontfamily=onepager.FONT,
+            onepager.MARGIN_X,
+            0.5,
+            "x" * 400,
+            fontsize=8.0,
+            fontfamily=onepager.FONT,
         )
         breaches = onepager.margin_breaches(fig)
     finally:

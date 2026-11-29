@@ -8,7 +8,7 @@ every claim in them can be checked against the repository that made it.
 | 1 | [`flagship.md`](flagship.md) — *I tried to break my own result before I published it* | General technical | ~2,800 words |
 | 2 | [`cut-quant.md`](cut-quant.md) — *A pre-registered null on robust portfolio construction* | Quant research / systematic investing | ~1,100 words |
 | 3 | [`cut-ml-ds.md`](cut-ml-ds.md) — *Four defences against fooling yourself* | ML / data science engineering | ~1,600 words |
-| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) — *The benchmark is the binding constraint* | Research / systematic investing | 10 pages |
+| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) - *The benchmark and the gate are the binding constraints* | Research / systematic investing | 10 pages |
 | 5 | [`robustfolio-carousel.pdf`](robustfolio-carousel.pdf) — *My own test rejected my best method. It couldn't see a win that size.* | LinkedIn / general technical | 8 slides |
 | 6 | [`robustfolio-research-brief.pdf`](robustfolio-research-brief.pdf) — *What a backtest can prove* | Recruiters / research leads / collaborators | 2 pages |
 | 7 | [`two-nulls-one-evaluation-problem.md`](two-nulls-one-evaluation-problem.md) — *Two nulls, one evaluation problem* | General technical / research | ~1,450 words |
@@ -20,7 +20,7 @@ and the links to verify it. It is written to be read in five minutes and checked
 [`brief.typ`](brief.typ); every number is one of the published ones.
 
 **The one-page version.** [`one-pager.pdf`](one-pager.pdf) — *I tried to break my own result before I
-published it*: the four defences, the one that failed, and the null underneath, on one sheet. It carries
+published it*: the four defences, the two that failed, and the null underneath, on one sheet. It carries
 the project name and its subject above that title, because the title is a hook and a sheet read away
 from the post still has to say which project it belongs to. It is not a
 hand-made graphic. `python scripts/make_onepager.py` redraws it from the published tables, and
@@ -32,14 +32,15 @@ into a post has nothing to notice it drifting; this one has a test.
 method. It couldn't see a win that size.*: eight slides for a LinkedIn document post. It opens on the
 test's blind spot, then sets out the problem, the benchmark built to address it, the result and the flaw
 behind it, before the correction and the new sample. It defines net excess Sharpe and the decision rule in
-plain language, then shows the 0.8538, the +0.064 gap, the 0.20 bar, the paired 0.917 and the bound the
+plain language, then shows the 0.8535, the +0.064 gap, the 0.20 bar, the paired 0.917 and the bound the
 data support. It is written for a non-specialist audience without dropping the technical specifics: 18
-ETFs, 168 months, 1,176 solves, a leakage suite, a numerical check and a reproduction check. The cap sweep
+ETFs, 168 months, 1,176 method-rebalances, a leakage suite, a numerical check and a reproduction check. The cap sweep
 is reported in one line on the correction slide: it did not rescue shrinkage, and it did bind the
-Black–Litterman treatment. The final act reports the pre-specified country-ETF sample (protocol dated 2026-11-05; freeze not independently verified): 18 country ETFs,
-2005–2026, 252 months; the best baseline is 1/N, both treatments underperform it, and the treatment
-advantage does not replicate. It is drawn in Typst from `paper/generated/paired.typ` and
-`paper/generated/country.typ`; `python scripts/build_paper.py` rebuilds it and
+Black–Litterman treatment. The final act reports the country-ETF sample (protocol dated 2026-11-05; freeze not independently verified): 18 country ETFs,
+2005–2026, 252 months; the selected baseline is 1/N, both treatments underperform it, and the treatment
+advantage does not replicate. The identity of the baseline changed, but the `B1`–`B2` margin is a coin
+flip, so what replicated is comparator instability, not a stable ranking. It is drawn in Typst from
+`paper/generated/paired.typ`, `paper/generated/country.typ` and `paper/generated/reliability.typ`; `python scripts/build_paper.py` rebuilds it and
 `tests/test_carousel.py` checks the slide count, the rendered numbers and the source.
 `robustfolio-carousel-cover.png` is the 4:5 cover for a single-image post. The mechanism note is
 [`notes/cap_sweep_shrinkage_2026-11-04.md`](../notes/cap_sweep_shrinkage_2026-11-04.md); the new

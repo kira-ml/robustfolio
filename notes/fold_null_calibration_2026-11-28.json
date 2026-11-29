@@ -1,0 +1,15 @@
+{
+  "run": "docs\\published-run-lagged",
+  "months": 168,
+  "folds": 14,
+  "reps": 4000,
+  "block_mean_months": 6.0,
+  "seed": 20261017,
+  "positive_total_draws": 2021,
+  "observed_share": 0.5109927353230768,
+  "null_median": 0.7246791471254542,
+  "null_p05": 0.27278112824311196,
+  "p_null_ge_observed": 0.6912419594260267,
+  "p_fail_under_null": 0.805541810984661,
+  "observed_percentile": 30.87580405739733
+}

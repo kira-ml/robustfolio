@@ -50,10 +50,21 @@ And a test can pass for the wrong reason, which you have to say out loud. One te
 reason, not as a pass. A green check with no power behind it is worse than a red one, because it buys
 silence.
 
+The suite also did not prove the absence of leakage. It tested the estimator's truncation — that a
+price after the cutoff cannot enter a covariance — and not the harness's eligibility timestamp. The
+harness formed month-$t$ weights from data through $t-1$ but evaluated eligibility at $t$, when
+eligibility uses month-$t$ price and trailing volume. The look-ahead was live: one fund crossed the
+liquidity floor seven times, and the harness traded it in and out on the crossing month's volume. An
+independent review found it. The corrected run reads the filters at $t-1$, moves the headline gap by
+less than 0.001, and leaves every verdict unchanged. The lesson is not that the suite was useless — it
+caught the defects it was built for — but that **a mechanical defence is only as good as the question
+it asks.**
+
 ## Defence 3 — certify the numerics
 
-Every one of my 1,176 optimiser solves is checked against a KKT residual, with no fallback solver. Final
-state: zero rejections, worst residual 1.49e-11 against a 1e-7 acceptance bar.
+Every one of the 840 convex QP solves is checked against a KKT residual, with no fallback solver; the 168
+risk-parity constructions have an ERC residual, and equal weight is arithmetic. Final state: zero
+rejections across 1,008 optimizer constructions, worst KKT residual 1.49e-11 against a 1e-7 acceptance bar.
 
 That sentence is nearly worthless on its own, because it describes the endpoint. What makes it worth
 something is that **the certificate was wrong three times**:
@@ -133,7 +144,8 @@ and the rule requires both. A single number would have hidden the entire finding
 
 1. **Freeze the rule before looking**, and date it.
 2. **Prove the absence of leakage mechanically.** "We reviewed it" is not a defence — and record the tests
-   that are vacuous instead of letting them pass.
+   that are vacuous instead of letting them pass. Test the harness's timestamps, not only the estimator's
+   truncation.
 3. **Certify the numerics**, and remember the certificate is software too.
 4. **Require significance, materiality and robustness together.**
 

@@ -3,8 +3,8 @@
 **Project:** `robustfolio`
 **Owner:** Ken Ira Lacson Talingting
 **Created:** 2026-10-14
-**Version:** 1.20
-**Last Updated:** 2026-11-08
+**Version:** 1.21
+**Last Updated:** 2026-11-29
 **Purpose:** Immutable record of every governance, experiment, and pivot decision in the project. Entries are append-only. Supersession is by a new entry, not by editing an old one.
 
 ---
@@ -76,6 +76,8 @@ Each entry uses the following fields:
 | DEC-20261106-042 | 2026-11-06 | GOVERNANCE | ACTIVE | Stop redistributing third-party data: remove snapshot assets, rewrite policy to v1.2, correct notices and reproduction claims |
 | DEC-20261107-043 | 2026-11-07 | GOVERNANCE | ACTIVE | Repository audit remediation: correct stale archive claims, archive legacy scripts, align versions, and complete country-sample metadata |
 | DEC-20261108-044 | 2026-11-08 | GOVERNANCE | ACTIVE | Correct the country sample claim to external replication; do not label it confirmatory; prepare v1.1.1 and rebuild the DOI after review |
+| DEC-20261128-042 | 2026-11-28 | CLARIFICATION | ACTIVE | Clarify the concentration-share denominator (net total; positive-only diagnostic); record the null calibration and the prior 2026-11-22 finding |
+| DEC-20261129-045 | 2026-11-29 | METHODOLOGY | ACTIVE | Decision-reliability audit: §6.4 verdict taxonomy, solve-count correction, paired-design operating characteristics, comparator sensitivity, and country-margin downgrade (F35–F39) |
 
 **Gap note (001–011):** Resolved by DEC-20261015-014. The seed entries referenced in DEC-20261014-000 were not written and are not recoverable. They are treated as never having existed in this log.
 
@@ -2323,6 +2325,79 @@ This appendix is the migration record for the open items in `docs/TODO.md` (v1.1
 
 ---
 
+## DEC-20261128-042 - Concentration-share denominator clarified
+
+**Date:** 2026-11-28  
+**Type:** Clarification (F25); no protocol edit, no result changed  
+**Authority:** Owner  
+**Related:** `docs/evaluation_protocol.md` §6.3; finding F25; `notes/DECISION_concentration_2026-11-28.md`; independent red team 2026-11-28.
+
+**Context.** F25 resolved the *metric* of §6.3's concentration clause (per-fold mean monthly net excess return), but not its *denominator*. The code uses the net sum over all 14 folds, including negative folds, which gives `M2` a 51.3% share and a FAILURE verdict. The independent red team showed that over the ten positive folds only the share is 27.7%, below the 40% limit; under that definition `report.py` would return PARTIAL. The paper's "every one of the 14 folds is individually positive" was false, and `paired_inference.py`'s `folds_positive` is a leave-one-out count, not a per-fold count.
+
+**Decision.**
+
+1. The registered denominator is the **net total over all folds, including negative folds**. The protocol says "total advantage"; a total includes the losing folds, and excluding them would make the gate less conservative and ignore the periods in which the strategy lost.
+2. The positive-only share is reported as a **diagnostic**, not as the gate.
+3. `M2` therefore remains **FAILURE** (51.3% > 40%). The alternative is disclosed: under the positive-only denominator `M2` is **PARTIAL**.
+4. `M1`'s 50.5% is a per-fold **return** diagnostic; its registered net-Sharpe gap is −0.0036, so the concentration clause is vacuous on the primary metric. `M1`'s failure is the PSR and gap, not concentration.
+5. `paired_inference.py`'s `folds_positive` field is renamed `leave_one_out_positive`; the generated Typst/JSON consumers are updated.
+6. `scripts/fold_concentration.py` reports both shares and the counts from the published fold table.
+
+**Evidence.** `scripts/fold_concentration.py --run results/EXP-X-20261017-003` prints: `M2` 10 positive / 4 negative, net-total 51.35%, positive-only 27.70%; `M1` 11 positive / 3 negative, net-total 50.55%, positive-only 40.73%, net-Sharpe gap −0.0036. The published fold tables are now committed at `docs/published-run/folds_M1.csv` and `folds_M2.csv` so a reader can recompute both.
+
+**Alternatives considered.** Adopting the positive-only denominator because it changes the label was rejected: the definition is chosen from the protocol's wording and the clause's purpose, not from the verdict it produces. Leaving the denominator unstated was rejected: that is the ambiguity the review found. Amending the frozen protocol was rejected: the clarification is a new entry, not a post-hoc edit of the contract.
+
+**Reversibility.** Documentation and diagnostic only. No return, metric, threshold, solver, snapshot, or published table changed. If the owner later prefers the positive-only definition, the label changes to PARTIAL and this entry records the reason.
+
+**Pre-mortem.** (a) A reader quotes 51.3% without the denominator or the 27.7% diagnostic — detectable by the new test and the paper's sentence. (b) `folds_positive` survives in a generated artefact — detectable by grep and the renamed field test. (c) The M1 50.5% is read as a Sharpe-based failure — detectable by the paper's "vacuous on the primary metric" sentence.
+
+**Review date:** before the next public release.  
+**Kill criterion:** if the paper reports FAILURE without stating the net-total denominator and the positive-only diagnostic, the decision-rule claim is not reproducible.
+
+---
+
+## DEC-20261129-045 - Decision-reliability audit: rule operating characteristics, comparator sensitivity, and the §6.4 verdict reading
+
+**Date:** 2026-11-29
+**Type:** Methodology and claim correction; no frozen threshold, snapshot, or published metric table changed
+**Authority:** Owner review
+**Related:** `docs/decision_reliability.md`; `scripts/gate_operating_characteristics.py`; `scripts/comparator_sensitivity.py`; `docs/published-run-lagged/`; findings F35-F39.
+
+**Context.** A full review of the project asked whether the decision *rule*, not only the portfolio comparison, is reliable. Three checks were missing or wrong:
+
+1. The registered rule is a conjunction of eight gates, but only the concentration gate had a null calibration. No measurement existed of the full rule's size or its power at the 0.20 materiality bar.
+2. The comparator is the maximum of five baselines selected on the same 168 months. The B3-B5 margin is 0.0053, so the identity of the comparator is a coin flip; the paper reported the B1 point estimates in a limitation but not the full gate table.
+3. Protocol §6.4 contains two sentences that overlap: "Partial success is defined as satisfying 1 and 2 but failing 3, or vice versa" and "Failure is defined as failing 1 or 2". The implementation resolved the overlap in the candidate's favour: `(statistical and material) or robust` returned PARTIAL for a candidate that failed both significance and materiality, as long as the robustness gates passed.
+
+**Findings.**
+
+- **F35 - §6.4 verdict logic.** `report.py` and `run_country_sample.py` used the permissive reading. Against a comparator other than B3, `M2` would have been labelled PARTIAL while failing the PSR and the materiality gap. The explicit failure sentence governs: failing 1 or 2 is FAILURE; PARTIAL is reserved for a significant, material candidate that fails robustness. The registered verdicts (`M1 FAILURE`, `M2 FAILURE` against B3) are unchanged because both fail 1 and 2. The change is a correction to the implementation of a frozen rule, not a threshold change.
+- **F36 - solve count.** The public artefacts called 7 methods x 168 rebalances = 1,176 "solves". B1 is arithmetic and B2 is a coordinate-descent risk parity. The correct objects are 1,176 method-rebalances, 1,008 optimizer constructions, and 840 convex QP solves with KKT certificates; B2 has an ERC certificate and B1 a zero residual. The certificate itself is unchanged.
+- **F37 - power audit conditioning.** The reported "24% power at 0.20" and "80%-power MDE 0.72" came from an independence approximation that resamples the candidate alone and treats the baseline as fixed. The design is paired; the difference is much less noisy. A paired stationary-bootstrap simulation of the actual rule for `M2` against `B3` (4,000 draws per target, seed 20261017, mean block 6) gives **0/4,000 SUCCESS at 0.20** and an 80%-power target gap of **0.57**. The qualitative conclusion (the level gate could not certify the bar) survives and is stronger; the 24% number is retained only as an independence-case sensitivity.
+- **F38 - comparator selection.** The full gate table shows: against B1, B2 and B4 the point estimate clears 0.20 but the turnover gate fails (and drawdown against B4); against B3 and B5 the PSR and gap fail; the PSR reaches 0.95 only against B4, the weakest baseline, where turnover and drawdown fail. The verdict label is comparator- and reading-dependent; the failure is not, but the binding gate changes. Selecting the maximum baseline on the same data is not a calibrated correction: the direction of the selection bias is not signed, and the PSR null distribution is not calibrated for a selected maximum; a pre-registered comparator or a split-sample selection would be required for that.
+- **F39 - country comparator margin.** `B1` leads `B2` by 0.0104 with a 90% paired interval [-0.009, +0.029] and P(lead > 0) = 0.788. The identity of the best baseline changed, but the ranking is not stable. The paper now says what replicated is comparator instability, not a stable ordering. The country cross-section is described as 14 developed markets plus Hong Kong, Singapore, Mexico, Malaysia, Korea and Taiwan, not a random country sample.
+
+**Decision.**
+
+1. `classify_verdict(statistical, material, robust)` implements the explicit failure sentence; `report.py` and `run_country_sample.py` call it. A regression test pins all eight combinations.
+2. The paper reports the full eight-gate operating characteristics and the comparator-sensitivity table, with both §6.4 readings. The registered verdict is unchanged and the tables are labelled exploratory/post-hoc.
+3. The paper's eligibility section reports the corrected run (`docs/published-run-lagged/`, membership at t, filters at t-1) and retains the pre-correction run as the audit record. `verify_release.py` gains `--eligibility-lag` so the corrected tables can be checked from an archive.
+4. The paper's claims are downgraded where the evidence is descriptive: the paired interval's upper bound is a descriptive bound, not a confirmatory exclusion; the country sample is an external replication with an unverified freeze, not confirmatory; the DSR at N=7 is a sensitivity under dependence, not a calibrated correction.
+5. Public artefacts are corrected: README, positioning, evaluation checklist, reviewers' guide, one-pager, carousel, paper, and the lagged-run README. Historical notes and the frozen protocol retain their original text; the correction is recorded here. The claims policy is revised to **v1.1** with a factual erratum (§8a); no rule changes.
+
+**Evidence.** `scripts/gate_operating_characteristics.py --run docs/published-run-lagged --reps 4000` writes `gate_operating_characteristics.json` and `.md`: null SUCCESS 0/4,000 and PARTIAL 0/4,000; at 0.20 PSR 0/4,000, gap 51.3%, folds 100%, share 98.7%, SUCCESS 0/4,000; at 0.40 PSR 6.1%, SUCCESS 6.1%; 80%-power target 0.569. `scripts/comparator_sensitivity.py --run docs/published-run-lagged` writes both verdict readings for 10 candidate-baseline pairs and the B3-B5 margin. The country margin is in `docs/published-run-lagged/country-sample/comparator_margin.json`. `pytest` covers the new scripts and the verdict taxonomy.
+
+**Alternatives considered.** Keeping the permissive PARTIAL reading because it was already implemented was rejected: the protocol's failure sentence is explicit and the permissive reading turns failures into partial successes. Replacing the 24% figure without keeping the independence-case number was rejected: the original note is a record, and the conditioning difference is the finding. Choosing a comparator by hand to make the verdict stable was rejected: that is the failure the project exists to detect. Re-running the country sample with emerging markets was not done: the sample is disclosed as developed-market and the inference that EM inclusion would flip B1 remains suspected, not measured.
+
+**Reversibility.** The code change is reversible and changes no published verdict. The new scripts are diagnostics. The frozen protocol is not edited. If the owner prefers the permissive PARTIAL reading, the label changes for comparator counterfactuals and this entry records why.
+
+**Pre-mortem.** (a) A reader sees "24%" in an old essay and the new "0/4,000" in the paper and thinks the project contradicts itself - the correction notes in README, the paper, and `notes/paired_inference_2026-11-04.md` name both and explain the conditioning. (b) The OC simulation is read as a general power guarantee - the table and caption say conditional on this sample's joint distribution, with turnover and drawdown held fixed. (c) The §6.4 fix is read as a post-hoc rescue - the registered verdicts are unchanged, and both readings are printed. (d) The country margin is read as a stable ranking - the paper reports the interval and says the ranking is not stable.
+
+**Review date:** before the next public release.
+**Kill criterion:** if the paper reports the rule's power without naming the paired-design conditioning, or the comparator table without the §6.4 reading, the decision-reliability claim is not reproducible; do not publish.
+
+---
+
 ## Revision history
 
 | Date | Change | Author |
@@ -2360,6 +2435,8 @@ This appendix is the migration record for the open items in `docs/TODO.md` (v1.1
 | 2026-10-18 | **Corrected DEC-20261018-038's own numbers** after reading the claims back against the artefacts (the same defect had reached the README, `docs/published-run/README.md` and the essays): "**six** orders of magnitude below the four decimals" where the true margin is **five** (`1e-9` against `1e-4`), and an "`1e-13` to `1e-12`" range where the observed spread is `3.442e-15` to `4.698e-12`. Each corrected form now states the quantity the argument turns on. **Back-filled:** the correction was made without a revision row. | Ken Ira Lacson Talingting |
 | 2026-10-18 | Added DEC-20261018-040 (**E3 frozen at v1.0**): all five open values (**P1**–**P5**) and the two specification readings (**F24**, **F25**) confirmed by the owner in a single act rather than inferred. The draft's marking is replaced — `[§14]` (a restatement of a rule already frozen in the protocol, which wins any conflict) versus `[E3]` (this document's own rule, binding since v1.0) — and **§8 becomes the freeze record**, so a reader can tell a granted rule from an assumed one. **F25 is load-bearing and is now recorded as such:** the concentration clause binds for `M2` at 51.3%, so a *reading*, not the arithmetic, produces the published `FAILURE` verdict. The licence policy's §5 reduced to a pointer (its own review trigger, now marked fired) and E7 goes to v1.1. Documentation only: the archive, its digest, the bundle hash, the snapshot id and the published table are untouched, and the `NOTICE.txt` is code-generated and test-pinned. | Ken Ira Lacson Talingting |
 | 2026-10-18 | Added DEC-20261018-041 (**the verdict is now published and compared exactly**). Asked to design a one-page public summary, the first question that mattered was *where each number on it comes from* — and the PSR/DSR values were not in the published set. Closing that gap found the larger defect: `verify_release.py` compared the metrics and the **ranking**, and the ranking was standing in for the verdict, while §6.1–§6.4 decide on a conjunction of eight gates that no ranking represents. `docs/published-run/decisions.csv` is now committed (1,116 bytes, copied verbatim from the run whose `outcomes.csv` is byte-identical to the published one), every decision-bearing field of it is compared **exactly** — index, baseline, the eight `pass_*` gates, the three summary flags and `verdict` itself — and the check now **prints** the verdict it compared. `reproduce()` calls `reporting.build_report`, the same function that *writes* the published CSVs, so the check cannot drift from the writer. **A second, smaller defect in the same class:** correcting "six orders of magnitude" at DEC-038's revision row had missed **two** further instances — one in the verifier, **wrapped across a line break** so that no text search for the phrase could reach it, and one in `tests/test_release_verification.py` reading "six decimals" where the report prints four; the earlier search had covered `docs/`, `essays/`, `notes/` and the README and not `scripts/`, `src/` or `tests/`. The margin is now **derived** from `report.PRINTED_DECIMALS` and `verify_release.TOLERANCE` and asserted by a test rather than restated. **Also:** seven new hermetic tests, one of which derives the exact-column list from the artefact's dtypes so a new gate cannot be added to the table and compared with a tolerance (this row said "thirteen" when it was first written; the file went from 10 tests to 17, and the revision row is corrected here rather than left to stand — the same class of error, in the same commit, as the one it describes); and **this file's own index is repaired** — it had stopped at DEC-20261017-031, ten entries earlier, with each appended row's date and type read from the entry rather than from the revision history. Release unaffected: the archive, its digest, the bundle hash, the snapshot id and `outcomes.csv` are untouched. `docs/README.md` to v1.25, `docs/published-run/README.md` to v1.3. | Ken Ira Lacson Talingting |
+| 2026-11-28 | Added DEC-20261128-042 (**concentration-share denominator clarified**): the registered denominator is the net total over all folds, including negative folds; the positive-only share is 27.7% for `M2` and is a diagnostic, under which `M2` would be PARTIAL rather than FAILURE. The 40% threshold is not a calibrated null: a centered block-bootstrap gives a median share of 0.73 and a null fail rate of 80.5%, so the gate's failure is not evidence of concentration. `M1`'s 50.5% is vacuous on the primary metric because its net-Sharpe gap is −0.0036. `paired_inference.py`'s `folds_positive` is renamed `leave_one_out_positive`; the published fold tables are committed; `scripts/fold_concentration.py` recomputes both shares. The prior `docs/REDTEAM_2026-11-22.md` F1 finding is cited, and its non-incorporation is recorded. No result or threshold changed. | Ken Ira Lacson Talingting |
+| 2026-11-29 | Added DEC-20261129-045 (**decision-reliability audit**): findings F35–F39. F35 corrects the implementation of §6.4's verdict taxonomy (failing significance or materiality is FAILURE; PARTIAL is only significant-and-material-but-not-robust), with no change to the registered verdicts. F36 corrects the solve count to 1,176 method-rebalances / 1,008 optimizer constructions / 840 convex QP solves. F37 replaces the independence-case "24% power / 0.72 MDE" with the paired-design operating characteristic (0/4,000 SUCCESS at 0.20; 80%-power target 0.57) and keeps the old number as a sensitivity. F38 adds the full comparator-sensitivity table and records the selected-comparator bias. F39 reports the country B1–B2 margin (0.0104, 90% interval [−0.009, +0.029]) and describes the cross-section as developed-market. New scripts `gate_operating_characteristics.py` and `comparator_sensitivity.py`; `verify_release.py --eligibility-lag`; paper, README, positioning, checklist, reviewers' guide, one-pager, carousel, and lagged-run README corrected. The frozen protocol is not edited. | Ken Ira Lacson Talingting |
 
 ---
 

@@ -1,0 +1,77 @@
+{
+  "generated_utc": "2026-11-27T08:07:35+00:00",
+  "snapshot_id": "yahoo-usetf-2007-01-01_2026-09-30-2026-10-17-2ad06139",
+  "git_commit": "25509ed9712d3c5bde03b5abe2426a21eb3db920",
+  "protocol_version": "2.4",
+  "spec_version": "1.1",
+  "seed": 20261017,
+  "bootstrap": {
+    "method": "stationary block bootstrap (Politis & Romano 1994)",
+    "mean_block_months": 6,
+    "replications": 2000,
+    "ci_level_report": 0.9,
+    "ci_level_decision": 0.95
+  },
+  "cost_levels_bps": [
+    0,
+    5,
+    10,
+    20,
+    50
+  ],
+  "headline_cost_bps": 10,
+  "dsr_family_size": 1,
+  "method_ids": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5",
+    "M1",
+    "M2"
+  ],
+  "baseline_ids": [
+    "B1",
+    "B2",
+    "B3",
+    "B4",
+    "B5"
+  ],
+  "candidate_ids": [
+    "M1",
+    "M2"
+  ],
+  "environment": {
+    "python": "3.10.0",
+    "platform": "Windows-10-10.0.26200-SP0",
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "blas_context": {
+      "machine": "AMD64",
+      "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+      "cpu_count": 12,
+      "thread_controls": {
+        "OPENBLAS_NUM_THREADS": null,
+        "OMP_NUM_THREADS": null,
+        "MKL_NUM_THREADS": null
+      },
+      "blas": {
+        "name": "scipy-openblas",
+        "version": "0.3.29",
+        "build_configuration": "OpenBLAS 0.3.29  USE64BITINT DYNAMIC_ARCH NO_AFFINITY Haswell MAX_THREADS=24"
+      }
+    }
+  },
+  "scope": "EXPLORATORY (DEC-20261015-012): this run is non-confirmatory and may not be cited for or against any hypothesis.",
+  "family_size": 1,
+  "calibration": {
+    "reported": true,
+    "reading": "trailing window = the method's own previous 60 months of net portfolio returns; realised value = the next month's net return (finding F24). The volatility half of spec 7.8 is not implemented.",
+    "window_months": 60
+  },
+  "design_diagnostics": {
+    "is_registered_metric": false,
+    "note": "rho(candidate, best baseline) is reported per finding F15 (DEC-20261017-028) as a design/detectability diagnostic. It is not a registered metric and no registration is amended by it."
+  },
+  "eligibility_lag_months": 1
+}

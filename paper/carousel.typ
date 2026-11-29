@@ -1,6 +1,7 @@
 #import "generated/paired.typ": paired
 #import "generated/country.typ": country
 #import "generated/numbers.typ": psr-bar, headline-bps, n-assets, n-months, n-folds, n-solves
+#import "generated/reliability.typ": oc
 
 #let accent = rgb("#1f5c99")
 #let red = rgb("#9c3527")
@@ -32,7 +33,7 @@
   #place(bottom + left, text(size: 8pt, fill: muted)[github.com/kira-ml/robustfolio · exploratory, non-confirmatory · not investment advice])
   #place(bottom + right, text(size: 8pt, fill: muted)[#counter(page).display("1") / 8])
 ]
-// The country sample is a pre-specified external replication, not a confirmatory test:
+// The country sample is an external replication, not a confirmatory test:
 // the protocol's freeze is not independently verified. The project as a whole remains
 // exploratory because the correction came from the first sample.
 #let footer-registered = context [
@@ -80,10 +81,10 @@
   inset: (x: 4pt, y: 8pt),
   stroke: none,
   [the bar], rect(width: (paired.bar / 0.8) * 100%, height: 20pt, fill: ink), [#fmt(paired.bar, 2)],
-  [what the test needed], rect(width: (m2.psr-mde / 0.8) * 100%, height: 20pt, fill: red), [#fmt(m2.psr-mde, 2)],
+  [what the test needed], rect(width: (oc.mde80 / 0.8) * 100%, height: 20pt, fill: red), [#fmt(oc.mde80, 2)],
 )
 #v(5pt)
-#text(size: 9.5pt, fill: muted)[The test's 80% detection threshold, in net excess Sharpe: return above cash per unit of risk, after trading costs. An improvement at the bar would usually be missed.]
+#text(size: 9.5pt, fill: muted)[The paired design's 80% detection threshold, in net excess Sharpe: return above cash per unit of risk, after trading costs. An improvement at the bar would usually be missed.]
 #v(14pt)
 #card[
   #text(size: 11pt, weight: "bold")[What this is]
@@ -141,7 +142,7 @@
   align: (left, left),
   stroke: none,
   inset: 0pt,
-  [#text(size: 30pt, weight: "bold")[#n-solves] #text(size: 10.5pt, fill: muted)[optimizer solves]], [#text(size: 30pt, weight: "bold")[0] #text(size: 10.5pt, fill: muted)[numerical rejections]],
+  [#text(size: 30pt, weight: "bold")[#n-solves] #text(size: 10.5pt, fill: muted)[convex QP solves]], [#text(size: 30pt, weight: "bold")[0] #text(size: 10.5pt, fill: muted)[numerical rejections]],
 )
 #v(6pt)
 #text(size: 10.5pt, fill: muted)[Not a live system, a forecast, or a claim of alpha.]
@@ -190,9 +191,13 @@
 // 5 -------------------------------------------------------------------------
 #eyebrow[THE FLAW]
 #v(10pt)
-#text(size: 23pt, weight: "bold")[The bar was #fmt(paired.bar, 2). The test needed #fmt(m2.psr-mde, 2).]
+#text(size: 23pt, weight: "bold")[The bar was #fmt(paired.bar, 2). The paired design needed #fmt(oc.mde80, 2).]
 #v(10pt)
-#text(size: 13pt)[A test has a detection threshold: the smallest true effect it can reliably notice. This one needed about #fmt(m2.psr-mde, 2) for an 80% chance; the bar was #fmt(paired.bar, 2). A real #fmt(paired.bar, 2) improvement would usually have been missed.]
+#text(size: 13pt)[A test has a detection threshold: the smallest true effect it can reliably notice. This one needed about #fmt(oc.mde80, 2) for an 80% chance; the bar was #fmt(paired.bar, 2). A real #fmt(paired.bar, 2) improvement would usually have been missed.]
+#v(8pt)
+#text(size: 12.5pt, weight: "bold")[At the bar, the rule succeeded in #oc.bar-success of #oc.reps simulated runs.]
+#v(6pt)
+#text(size: 10.5pt, fill: muted)[The earlier #fmt(m2.psr-mde, 2) figure was an independence approximation; the pair actually run is almost the same portfolio.]
 #v(12pt)
 #table(
   columns: (1.1fr, 2.4fr, auto),
@@ -200,7 +205,7 @@
   inset: 4pt,
   stroke: none,
   [the bar], rect(width: (paired.bar / 0.8) * 100%, height: 9pt, fill: ink), [#fmt(paired.bar, 2)],
-  [the test], rect(width: (m2.psr-mde / 0.8) * 100%, height: 9pt, fill: red), [#fmt(m2.psr-mde, 2)],
+  [the test], rect(width: (oc.mde80 / 0.8) * 100%, height: 9pt, fill: red), [#fmt(oc.mde80, 2)],
 )
 #v(10pt)
 #text(size: 12.5pt)[*The candidate scored #fmt(m2.psr, 3) against a #fmt(psr-bar, 2) bar.* A failing score is not evidence of absence: at the bar, the test would usually have failed.]
@@ -268,7 +273,7 @@
 #v(8pt)
 #text(size: 12pt)[*M2 vs B1:* #signed(c-d2.delta, 3) [#fmt(c-d2.low, 3), #fmt(c-d2.high, 3)]. *M1 vs B1:* #signed(c-d1.delta, 3) [#fmt(c-d1.low, 3), #fmt(c-d1.high, 3)]. Both upper bounds are below #fmt(paired.bar, 2); 0 of 5 cost levels; about #fmt(c-d2.turnover-ratio, 1)× the turnover.]
 #v(8pt)
-#text(size: 12.5pt, weight: "bold")[The benchmark lesson replicated. The treatment advantage did not.]
+#text(size: 12.5pt, weight: "bold")[The benchmark changed. The treatment edge did not.]
 #takeaway[The edge depended on the market. The lesson did not.]
 #footer-registered
 
@@ -277,7 +282,7 @@
 // 8 -------------------------------------------------------------------------
 #eyebrow[WHAT THIS SHOWS]
 #v(14pt)
-#text(size: 24pt, weight: "bold")[The benchmark is the binding constraint.]
+#text(size: 24pt, weight: "bold")[The benchmark and the gate are the binding constraints.]
 #v(10pt)
 #text(size: 12.5pt)[*First sample:* the top number failed the rule — #signed(m2.delta, 3) against #fmt(paired.bar, 2).]
 #v(6pt)

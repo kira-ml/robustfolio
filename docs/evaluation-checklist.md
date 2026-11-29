@@ -28,8 +28,10 @@ first sample, `B1` in the country sample.
 **Why.** A null from an underpowered test is not evidence of absence.
 **Catches.** The level-versus-paired confusion; a significance gate that cannot
 see the materiality bar.
-**Here.** The registered PSR gate needed an observed gap of 0.478, a true effect
-of 0.72 for 80% power, and had about 24% power at 0.20.
+**Here.** The registered PSR gate needed an observed gap of 0.478. Under an
+independence approximation its 80%-power MDE was 0.72 and its power at 0.20 was
+24%; under the paired design actually run its 80%-power target gap is 0.57 and it
+returns SUCCESS in 0 of 4,000 draws at 0.20. The approximation flattered the gate.
 
 ## 4. Is the edge larger than the costs and turnover it requires?
 
@@ -57,7 +59,7 @@ within 1e-9, and the observed difference printed on every run.
 
 **Why.** In-sample selection is the default explanation for a good result.
 **Catches.** Overfitting to one universe, period, or cost model.
-**Here.** A pre-specified country-ETF sample; the protocol is dated 2026-11-05, but the freeze is not independently verified. The treatment edge did not
+**Here.** An external country-ETF sample; the protocol is dated 2026-11-05, but the freeze is not independently verified. The treatment edge did not
 replicate, and that is reported as the result.
 
 ## 8. What is the strongest sentence the evidence supports, and what does it not?

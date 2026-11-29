@@ -52,7 +52,14 @@ from matplotlib.patches import Rectangle  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: Where the release publishes what this page reads. Two files, no run directory.
-PUBLISHED_DIR = REPO_ROOT / "docs" / "published-run"
+#: The corrected eligibility run is the primary record; the pre-correction run is
+#: retained only as the audit record.
+_LAGGED = REPO_ROOT / "docs" / "published-run-lagged"
+PUBLISHED_DIR = (
+    _LAGGED
+    if (_LAGGED / "outcomes.csv").exists()
+    else REPO_ROOT / "docs" / "published-run"
+)
 
 #: A4 portrait, in inches. "One page" means one page of paper as well as one page
 #: of a scroll: this is the size that prints.
@@ -78,9 +85,7 @@ FONT = "DejaVu Sans"
 #: constant so the page cannot paraphrase it, and the test asserts it is on the page.
 FIXED_PUBLIC_PHRASING = "pre-registered, mechanically evaluated, non-confirmatory"
 
-EYEBROW = (
-    "PRE-REGISTERED, MECHANICALLY EVALUATED, NON-CONFIRMATORY    |    NET OF 10 bps ONE-WAY COSTS"
-)
+EYEBROW = "PRE-REGISTERED, MECHANICALLY EVALUATED, NON-CONFIRMATORY    |    NET OF 10 bps ONE-WAY COSTS"
 #: The project's name and its subject. ``TITLE`` is the *display* title, and it is
 #: the flagship essay's title -- ``essays/README.md`` lists this page under it -- so
 #: the title cannot also carry the identity: a sheet opened from a feed, with the
@@ -119,7 +124,7 @@ SECTION_REPRO = "AND THE REPRODUCTION CLAIM THAT FAILED TWICE"
 FOOTER = (
     "Don't trust the summary \u2014 run the check.  verify_release.py prints EXACT or WITHIN,",
     "and the verdict it compared.   github.com/kira-ml/robustfolio",
-    "Generated from docs/published-run/ by scripts/make_onepager.py: the page is a script, not a screenshot.",
+    f"Generated from docs/{PUBLISHED_DIR.name}/ by scripts/make_onepager.py: the page is a script, not a screenshot.",
 )
 
 #: (literal that appears on the page, the file that owns the claim). The test
@@ -130,7 +135,7 @@ BORROWED_FACTS = (
     ("18 US ETFs", "README.md"),
     ("168 out-of-sample months", "README.md"),
     ("10 bps", "README.md"),
-    ("1,176 solves", "README.md"),
+    ("1,176 method-rebalances", "README.md"),
     ("zero rejections", "README.md"),
     ("1.49e-11", "README.md"),
     ("1e-7", "README.md"),
@@ -241,8 +246,9 @@ def _defences(data: dict) -> tuple[tuple[str, str], ...]:
         ),
         (
             "Certify the numerics.",
-            "1,176 solves, zero rejections, worst KKT residual 1.49e-11 against a "
-            "1e-7 acceptance bar.",
+            "1,176 method-rebalances, 1,008 optimizer constructions, 840 convex QP "
+            "solves, zero rejections; worst KKT residual 1.49e-11 against a 1e-7 "
+            "acceptance bar.",
         ),
         (
             "Require significance AND materiality AND robustness.",
@@ -325,7 +331,9 @@ class _Flow:
         )
         self.y += _line_height(size, lines) + gap_after
 
-    def rule(self, *, gap_before: float = 0.0, gap_after: float = 0.0, colour: str = RULE) -> None:
+    def rule(
+        self, *, gap_before: float = 0.0, gap_after: float = 0.0, colour: str = RULE
+    ) -> None:
         self.y += gap_before
         self.fig.add_artist(
             Rectangle(
@@ -412,7 +420,9 @@ class _Flow:
         self.y = top + height + 0.010
 
 
-def _draw_interval_plot(fig, data: dict, rect: list[float], annotate_y: float = -0.42) -> None:
+def _draw_interval_plot(
+    fig, data: dict, rect: list[float], annotate_y: float = -0.42
+) -> None:
     """The seven methods, point estimate and interval, best baseline marked.
 
     ``annotate_y`` is the row-coordinate of the two header annotations, expressed in
@@ -471,7 +481,13 @@ def _draw_interval_plot(fig, data: dict, rect: list[float], annotate_y: float = 
         linestyle=(0, (3, 3)),
         zorder=0.5,
     )
-    ax.axvline(reference, color=REFERENCE_COLOUR, linewidth=1.0, linestyle=(0, (4, 3)), zorder=1)
+    ax.axvline(
+        reference,
+        color=REFERENCE_COLOUR,
+        linewidth=1.0,
+        linestyle=(0, (4, 3)),
+        zorder=1,
+    )
 
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels(
@@ -566,7 +582,9 @@ def layout_page(data: dict):
     flow.text(SECTION_EVIDENCE, size=7.6, colour=MUTED, weight="bold", gap_after=0.008)
     plot_height = 0.152
     plot_top = flow.y + 0.012
-    _draw_interval_plot(fig, data, [MARGIN_X, 1.0 - plot_top - plot_height, CONTENT_W, plot_height])
+    _draw_interval_plot(
+        fig, data, [MARGIN_X, 1.0 - plot_top - plot_height, CONTENT_W, plot_height]
+    )
     # The axis label sits *below* the axes rather than inside the reserve, so the
     # gap has to include its height: 0.042 clears it, 0.026 drew the disclosure on
     # top of it.
@@ -588,7 +606,9 @@ def layout_page(data: dict):
     return fig, flow
 
 
-def margin_breaches(fig, *, margin: float = MARGIN_X, slack: float = 0.004) -> list[str]:
+def margin_breaches(
+    fig, *, margin: float = MARGIN_X, slack: float = 0.004
+) -> list[str]:
     """Text blocks whose ink crosses the page margin. Empty is the passing value.
 
     ``textwrap`` counts characters, and characters are not all the same width, so a
@@ -651,7 +671,9 @@ def main(argv: list[str] | None = None) -> int:
     data = load(args.published)
     written, bottom = draw(data, args.out)
     for path in written:
-        display = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
+        display = (
+            path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
+        )
         print(f"wrote {display}")
     print(f"page used    : {bottom:.3f} of the sheet (1.000 is the bottom edge)")
     return 0

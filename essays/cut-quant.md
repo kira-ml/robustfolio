@@ -1,4 +1,4 @@
-# A pre-registered null on robust portfolio construction — and why the benchmark is the binding constraint
+# A pre-registered null on robust portfolio construction - and why the benchmark and the gate are the binding constraints
 
 *The domain-specific cut. Assumes you know what an MVO is.*
 
@@ -14,8 +14,9 @@ it -- so exact end-to-end reproduction requires independently obtained data.
 ## The experiment
 
 Eighteen US ETFs on a point-in-time universe (point-in-time *eligibility*, not point-in-time data — the
-prices are what a 2026 source holds for 2012 today). 168 out-of-sample months, fourteen 12-month folds,
-1,176 optimiser solves, a 60-month rolling estimation window re-estimated monthly, monthly rebalance.
+prices are what a 2026 source holds for 2012 today). 168 out-of-sample months, fourteen 12-month folds, 1,176 method-rebalances (1,008 optimizer
+constructions, 840 convex QP solves), a 60-month rolling estimation window re-estimated monthly,
+monthly rebalance.
 Net Sharpe at a headline 10 bps one-way cost, with the cost levels swept rather than chosen.
 
 Five baselines and two treatments. The two treatments each differ from the plain sample-covariance,
@@ -31,29 +32,34 @@ probabilistic Sharpe ratio ≥ **0.95**. Both, not either.
 
 | | Net Sharpe @10 bps | 90% CI | Turnover (annualised) |
 |---|---|---|---|
-| `B1` equal weight | 0.5482 | [0.153, 1.002] | 0.39 |
-| `B2` risk parity | 0.4519 | [0.017, 0.974] | 0.34 |
+| `B1` equal weight | 0.5472 | [0.149, 1.011] | 0.39 |
+| `B2` risk parity | 0.4521 | [0.018, 0.975] | 0.34 |
 | **`B3` sample MVO — best baseline** | **0.7896** | [0.331, 1.318] | **2.12** |
 | `B4` minimum variance | 0.1820 | [−0.253, 0.751] | 0.43 |
 | `B5` turnover-penalised MVO | 0.7843 | [0.316, 1.316] | 0.73 |
-| `M1` shrinkage-covariance MVO | 0.7860 | [0.327, 1.298] | 1.92 |
-| `M2` Bayesian (Black–Litterman) MVO | **0.8538** | [0.426, 1.369] | 2.14 |
+| `M1` shrinkage-covariance MVO | 0.7866 | [0.327, 1.298] | 1.92 |
+| `M2` Bayesian (Black–Litterman) MVO | **0.8535** | [0.425, 1.369] | 2.13 |
 
 `M2`'s advantage over `B3` is **+0.064** against a 0.20 bar; its PSR against `B3` is **0.587** against a
-0.95 bar. Both candidates return **FAILURE** (`M1` at −0.004). Every interval overlaps `B3`'s. One
-disclosure on the verdict: §6.3's "advantage" is not pinned to a metric, and the confirmed reading —
-fold wins on net Sharpe, the concentration clause on the per-fold mean return difference — is the
-binding one for `M2` (51.3%), so a *stated reading*, not the arithmetic alone, produces that `FAILURE`.
+0.95 bar. Both candidates return **FAILURE** (`M1` at −0.003). Every interval overlaps `B3`'s. One
+disclosure on the verdict: §6.3's "advantage" is not pinned to a metric or a denominator. The
+registered reading uses net Sharpe for fold wins, the per-fold mean return difference for the
+concentration clause, and the net total over all folds; under it `M2`'s concentration gate fails
+at 51.1%. The positive-only share is 27.6% and passes that gate, but the verdict is still
+FAILURE because the PSR and gap fail independently; only the pre-review PARTIAL logic would
+call it PARTIAL. The gate is not evidence of concentration: under a centered block-bootstrap
+null, conditioned on a positive total, the share has median 0.72 and exceeds 40% in 80.6% of
+draws. That is a stated reading, not the arithmetic alone.
 
 The materiality bar does the work here, and that is the point of having one. A 0.064 improvement in net
 Sharpe on a strategy that carries *more* turnover than the baseline is not a result you could act on even
 if it were statistically clean. The **paired** comparison is powered to separate roughly 0.13–0.20
-between strategies correlated at ρ ≈ 0.985; it gives `M2` +0.064 [−0.011, +0.147] and `M1` −0.004
-[−0.096, +0.080]. `M2` is plausibly a little better, but the interval includes zero and both are far
-below 0.20. The effect is **small**, not absent — and the registered level test is a different, much
-less powerful test.
+between strategies correlated at ρ ≈ 0.985; it gives `M2` +0.064 [−0.012, +0.147] and `M1` −0.003
+[−0.096, +0.081]. `M2` is plausibly a little better, but the interval includes zero and both are far
+below 0.20. The effect is **small**, not absent — and the registered level test is much less
+powerful: under the paired design it returns SUCCESS in 0 of 4,000 draws at the 0.20 bar.
 
-## Why the benchmark, not the correction, is the binding constraint
+## Why the benchmark and the gate, not the correction, are the binding constraints
 
 Here is the part I would carry to another project. Both candidates **pass** the deflated Sharpe test
 against zero — p = 0.0032 and 0.0017. Both **fail** the probabilistic Sharpe test against the best

@@ -120,6 +120,7 @@ class BacktestResult:
 # §6.3 Drifted weights
 # --------------------------------------------------------------------------- #
 
+
 def drift_weights(weights: pd.Series, realized_returns: pd.Series) -> pd.Series:
     """Book weights after one month of realised returns (spec §6.3).
 
@@ -134,7 +135,9 @@ def drift_weights(weights: pd.Series, realized_returns: pd.Series) -> pd.Series:
     r = realized_returns.reindex(w.index)
     if r.isna().any():
         missing = list(r.index[r.isna()])
-        raise ValueError(f"drift needs the prior month's return for every holding; missing {missing}")
+        raise ValueError(
+            f"drift needs the prior month's return for every holding; missing {missing}"
+        )
     grown = w * (1.0 + r)
     total = float(grown.sum())
     if not np.isfinite(total) or total <= 0.0:
@@ -145,6 +148,7 @@ def drift_weights(weights: pd.Series, realized_returns: pd.Series) -> pd.Series:
 # --------------------------------------------------------------------------- #
 # Constructor dispatch
 # --------------------------------------------------------------------------- #
+
 
 def construct(
     method: str,
@@ -190,33 +194,50 @@ def construct(
         solution = optimize.risk_parity(cov, max_weight=max_weight, label=call_label)
     elif method == "B3":
         solution = optimize.mean_variance(
-            estimators.sample_mean(train), cov,
-            max_weight=max_weight, risk_aversion=risk_aversion, label=call_label,
+            estimators.sample_mean(train),
+            cov,
+            max_weight=max_weight,
+            risk_aversion=risk_aversion,
+            label=call_label,
         )
     elif method == "B4":
-        solution = optimize.minimum_variance(cov, max_weight=max_weight, label=call_label)
+        solution = optimize.minimum_variance(
+            cov, max_weight=max_weight, label=call_label
+        )
     elif method == "B5":
         if w_prev is None:
-            raise ValueError("B5 requires w_prev: the turnover penalty is defined against it")
+            raise ValueError(
+                "B5 requires w_prev: the turnover penalty is defined against it"
+            )
         solution = optimize.mean_variance(
-            estimators.sample_mean(train), cov,
-            w_prev=w_prev, turnover_penalty=turnover_penalty,
-            max_weight=max_weight, risk_aversion=risk_aversion, label=call_label,
+            estimators.sample_mean(train),
+            cov,
+            w_prev=w_prev,
+            turnover_penalty=turnover_penalty,
+            max_weight=max_weight,
+            risk_aversion=risk_aversion,
+            label=call_label,
         )
     elif method == "M1":
         lag = train.shape[0]
         diagnostics["shrinkage"] = estimators.ledoit_wolf_shrinkage(train)
         diagnostics["ddof_ratio"] = lag / (lag - 1.0)  # finding F16
         solution = optimize.mean_variance(
-            estimators.sample_mean(train), estimators.ledoit_wolf_cov(train),
-            max_weight=max_weight, risk_aversion=risk_aversion, label=call_label,
+            estimators.sample_mean(train),
+            estimators.ledoit_wolf_cov(train),
+            max_weight=max_weight,
+            risk_aversion=risk_aversion,
+            label=call_label,
         )
     elif method == "M2":
         solution = optimize.mean_variance(
             estimators.black_litterman_returns(
                 estimators.sample_mean(train), cov, gamma=risk_aversion
             ),
-            cov, max_weight=max_weight, risk_aversion=risk_aversion, label=call_label,
+            cov,
+            max_weight=max_weight,
+            risk_aversion=risk_aversion,
+            label=call_label,
         )
     else:
         raise ValueError(f"unknown method {method!r}; expected one of {METHOD_IDS}")
@@ -233,6 +254,7 @@ def construct(
 # --------------------------------------------------------------------------- #
 # §6.1-§6.4 The monthly loop
 # --------------------------------------------------------------------------- #
+
 
 def run_harness(
     returns: pd.DataFrame,
@@ -275,7 +297,9 @@ def run_harness(
 
     # Finding F18: the period starts flat, so the first rebalance trades from 0.
     if INITIAL_HOLDING_MODE != "flat":
-        raise NotImplementedError(f"INITIAL_HOLDING_MODE={INITIAL_HOLDING_MODE!r} is not implemented")
+        raise NotImplementedError(
+            f"INITIAL_HOLDING_MODE={INITIAL_HOLDING_MODE!r} is not implemented"
+        )
     previous = pd.Series(0.0, index=universe)
 
     weight_rows: dict[pd.Timestamp, pd.Series] = {}
@@ -288,10 +312,14 @@ def run_harness(
         window = months[months < t][-estimation_window:]
         members = sorted(eligible(t))
         if not members:
-            raise ValueError(f"no eligible assets at {t.date()}; the harness will not hold cash")
+            raise ValueError(
+                f"no eligible assets at {t.date()}; the harness will not hold cash"
+            )
         missing = [name for name in members if name not in returns.columns]
         if missing:
-            raise ValueError(f"eligible assets absent from the return frame at {t.date()}: {missing}")
+            raise ValueError(
+                f"eligible assets absent from the return frame at {t.date()}: {missing}"
+            )
 
         train = returns.loc[window, members]
 
@@ -347,11 +375,29 @@ def run_harness(
     )
 
 
-def run_method(snapshot, method: str, **kwargs) -> BacktestResult:
-    """Snapshot adapter: :func:`run_harness` against an immutable PIT snapshot."""
+def run_method(
+    snapshot,
+    method: str,
+    *,
+    eligibility_lag_months: int = 0,
+    **kwargs,
+) -> BacktestResult:
+    """Snapshot adapter: :func:`run_harness` against an immutable PIT snapshot.
+
+    ``eligibility_lag_months`` is the corrected point-in-time convention:
+    membership windows are read at ``t``, while history, ADV and price are read
+    at ``t - lag``. The default 0 preserves the frozen run. A corrected run
+    uses 1 and records the choice in its manifest.
+    """
+    if eligibility_lag_months:
+
+        def eligible(t):
+            return snapshot.eligible(t, lag_months=eligibility_lag_months)
+    else:
+        eligible = snapshot.eligible
     return run_harness(
         snapshot.monthly_total_returns(),
-        snapshot.eligible,
+        eligible,
         method=method,
         **kwargs,
     )

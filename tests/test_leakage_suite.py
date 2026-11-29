@@ -1,4 +1,4 @@
-"""Leakage suite -- evaluation_protocol.md section 5.4.8.
+﻿"""Leakage suite -- evaluation_protocol.md section 5.4.8.
 
 Before any experiment runs:
 
@@ -338,3 +338,36 @@ def test_rf_is_never_zero_filled(real_snapshot):
         assert observed.get(prior, float("nan")) == 0.0, (
             f"{ts.date()}: zero risk-free rate with no matching vendor zero"
         )
+
+
+# --------------------------------------------------------------------------- #
+# Eligibility lag (2026-11-27 audit, finding R-03)
+# --------------------------------------------------------------------------- #
+
+def test_eligibility_lag_ignores_a_month_t_price_shock(synthetic_snapshot):
+    """`eligible(t, lag_months=1)` must read the prior month's price.
+
+    A month-t crash below the $5 floor makes AAA ineligible under the frozen
+    convention, but the lagged convention must still see the prior month's
+    price. This is the regression test for the month-t look-ahead found in the
+    2026-11-27 audit.
+    """
+    t = pd.Timestamp("2020-06-30")
+    shocked = synthetic_snapshot.prices_raw.copy()
+    last_day = shocked.index[shocked.index <= t][-1]
+    for field in ("open", "high", "low", "close"):
+        shocked.loc[last_day, (field, "AAA")] = -1.0
+
+    snap = dm.Snapshot(
+        snapshot_id=synthetic_snapshot.snapshot_id + "+shock",
+        path=synthetic_snapshot.path,
+        prices_raw=shocked,
+        actions=synthetic_snapshot.actions,
+        rf_daily=synthetic_snapshot.rf_daily,
+        universe=synthetic_snapshot.universe,
+        quality_report=synthetic_snapshot.quality_report,
+        manifest=synthetic_snapshot.manifest,
+    )
+
+    assert "AAA" not in snap.eligible(t)
+    assert "AAA" in snap.eligible(t, lag_months=1)

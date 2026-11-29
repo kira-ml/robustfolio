@@ -1,8 +1,9 @@
 # Results Reporting and Claims Policy — robustfolio
 
-**Version:** 1.0
+**Version:** 1.1
 **Status:** **Frozen**
 **Frozen:** 2026-10-18 (DEC-20261018-040; draft at DEC-20261018-039)
+**Revised:** 2026-11-29 (erratum §8a; rules unchanged; DEC-20261129-045)
 **Owner:** Ken Ira Lacson Talingting
 **Created:** 2026-10-18
 **Subordinate to:** [`evaluation_protocol.md`](evaluation_protocol.md) §14 (Frozen). Where this document and §14 disagree, §14 wins.
@@ -155,7 +156,18 @@ are implemented in the report and the decision log, not in this document:
   §2 primary metric, while the concentration clause uses the **per-fold mean monthly net excess return
   difference**, because a Sharpe is not additive and the clause requires an additive decomposition. This
   reading is load-bearing: in the published run the concentration clause is the binding one for `M2` at
-  51.3%, so **this reading produces the published `FAILURE` verdict**.
+  51.3%, so **this reading produces the published `FAILURE` verdict**. The denominator and the gate's
+  null calibration are clarified in DEC-20261128-042; this frozen policy is not amended by that note.
+  **Erratum §8a (2026-11-29):** under §6.4's explicit failure sentence the verdict is overdetermined by
+  the PSR and gap, so this sentence describes the pre-review `PARTIAL` logic, not the protocol verdict.
+
+## 8a. Erratum (2026-11-29) — factual correction, rules unchanged
+
+`[E3]` This section is an erratum, not an amendment. The rules above are unchanged. The document is v1.1 only because this factual correction was appended; §1–§8 are the v1.0 text.
+
+- **The F25 cross-reference in §8 is corrected.** It said the concentration reading "produces the published `FAILURE` verdict". That was true only under the pre-review `PARTIAL` logic, which awarded PARTIAL whenever the robustness gates passed. Protocol §6.4's explicit failure sentence says failing statistical significance or economic materiality is FAILURE. Under that sentence, `M2` fails on the PSR and the gap independently of the concentration denominator. The positive-only denominator (27.6%) passes the concentration gate but does not change the verdict; only the pre-review implementation would have called it PARTIAL. The registered verdict is unchanged. Finding **F35**, DEC-20261129-045.
+- **The §2 row 6 note is qualified.** "N = 1" is the registered family size, and the deflation is inert there. The N = 7 sensitivity treats the seven constructions as independent trials; they are nearly the same portfolio, so that row is not a calibrated correction under dependence. The paper and README say so.
+- **The reporting template's status vocabulary is unchanged.** The decision-reliability operating characteristics and the comparator-sensitivity table are `EXPLORATORY`/post-hoc and are reported as such. They do not create a confirmatory result.
 
 ## 9. Review trigger
 

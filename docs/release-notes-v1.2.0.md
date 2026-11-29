@@ -4,6 +4,11 @@
 **Tag:** `v1.2.0`
 **Status:** documentation and figure release. No measured number changed.
 
+> **2026-11-29 update.** The current label for the country sample is **external replication
+> with a dated protocol**. "Pre-specified" is not established, because the protocol's final
+> content was written after the results. The registered verdicts are unchanged. See
+> DEC-20261129-045.
+
 ## Includes the untagged 1.1.1 patch
 
 `v1.1.1` was prepared on 2026-11-08 but never tagged. Its claim correction — the country-ETF
