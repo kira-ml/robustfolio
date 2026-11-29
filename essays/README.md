@@ -51,15 +51,15 @@ ends with the toolkit. The two cuts are not summaries: the quant cut adds the be
 the turnover inversion and the effective-bets diagnostic; the ML/DS cut strips the domain and states the
 four defences generically, with the solver and library failures as its evidence.
 
-**The long version.** [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) — *The benchmark is
-the binding constraint*: the argument at length, single column, A4, with the decisions, the cost sweep, the
+**The long version.** [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) — *The decision behind
+the ranking*: the argument at length, single column, A4, with the decisions, the cost sweep, the
 turnover inversion and the design diagnostic in one place. It is generated the same way the one-pager is.
 `python scripts/build_paper.py` writes every measurement the paper quotes into `paper/generated/numbers.typ`
-from `docs/published-run/`, and `paper/paper.typ` interpolates from it — the prose types no number of its
+from `docs/published-run-lagged/`, and `paper/paper.typ` interpolates from it — the prose types no number of its
 own. [`tests/test_paper.py`](../tests/test_paper.py) rebuilds the PDF and fails if a table value is missing
 from the rendered text, if a measurement appears in the source, or if a claim the policy prohibits appears
-anywhere in the document. The title is the paper's actual finding: with one registered comparison, the
-deflation machinery has nothing to correct, and the benchmark is what decides the verdict. The paper
+anywhere in the document. The title names the paper's object: the decision procedure that turns a
+performance ranking into a verdict, not the ranking itself. The paper
 also reports the post-hoc cap sweep: it does not rescue shrinkage, and the mean treatment's
 cap-conditional advantage remains below the bar. The country-ETF sample is the external-validity
 test: the best baseline is 1/N, both treatments underperform it, and the treatment advantage does
