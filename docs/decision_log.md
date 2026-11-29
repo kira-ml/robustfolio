@@ -2405,6 +2405,12 @@ reproduced the comparator table. The main tree, with the local snapshot, gives *
 1 skipped**. The clean-worktree check is the one that matters for a fresh clone: it proves the
 committed artefacts are sufficient for the hermetic suite and the paper build.
 
+**Retitle (2026-11-29, commit `29a063c`).** The paper is now titled *The decision behind the
+ranking: comparator, power, and reproduction in portfolio evaluation*. The change removes the
+literal specialization label from the title and names the object instead: the decision
+procedure that turns a performance ranking into a verdict. No claim, number, or verdict changed;
+the PDF metadata, title tests, essay index, and carousel were updated in the same act.
+
 ---
 
 ## Revision history
