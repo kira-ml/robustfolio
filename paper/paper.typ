@@ -61,7 +61,7 @@
 #set document(
   title: "The decision behind the ranking: comparator, power, and reproduction in portfolio evaluation",
   author: "Ken Ira Lacson Talingting",
-  keywords: ("pre-registration", "decision reliability", "portfolio construction", "reproducibility", "null result"),
+  keywords: ("pre-registration", "operating characteristics", "portfolio construction", "reproducibility", "null result"),
 )
 
 #set page(
@@ -154,7 +154,7 @@
 #block(inset: (left: 7pt, right: 7pt))[
   #set text(size: 9.6pt)
   #set par(leading: 0.64em)
-  *Abstract.* This paper studies the reliability of a portfolio **decision**, not only
+  *Abstract.* This paper studies the decision procedure behind a portfolio **ranking**, not only
   the performance of a portfolio. It compares #n-methods constructions for spreading a
   portfolio across #n-assets US equity, bond, commodity and real-estate ETFs over
   #n-months out-of-sample months. Two of them are treatments, and each differs from a
@@ -230,7 +230,7 @@ the instrument that makes those questions concrete.
 
 The setting is financial machine learning in the broad sense: a statistical model produces
 portfolio weights, and a decision procedure turns its output into a claim. The constructions
-here are portfolio rules rather than learned predictors, but the reliability questions —
+here are portfolio rules rather than learned predictors, but the evaluation questions -
 calibration under the null, power at the materiality bar, comparator selection, reproduction —
 are the same ones a predictive pipeline faces. The domain is the instrument; the decision is
 the subject.
@@ -554,8 +554,8 @@ observed gap is *less* likely to cross #fmt(psr-bar, 2). @sec-oc simulates the p
 and puts the rule's success rate at the #fmt(gap-bar, 2) bar at #oc.bar-success of #oc.reps
 draws, with an 80%-power target gap of #fmt(oc.mde80, 2). The qualitative conclusion — the
 gate could not certify the bar the design was built around — survives; the 24% figure does
-not. The correction makes the gate look worse, not better, which is the direction a
-reliability audit should be willing to go.
+not. The correction makes the gate look worse, not better, which is the direction an
+evaluation audit should be willing to go.
 
 The paired comparison is a different test. Because each treatment is almost identical to
 the baseline, the difference is measured much more precisely: with
