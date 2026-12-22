@@ -235,6 +235,7 @@ TEXT_SUFFIXES = {
     ".ini",
     ".js",
     ".json",
+    ".lock",
     ".md",
     ".ps1",
     ".py",

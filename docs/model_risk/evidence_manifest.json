@@ -178,9 +178,9 @@
       "sha256": "f5f66d35222a728688b44bd91d623481efb2974c7ce1e4bb7c60230a739210df"
     },
     {
-      "bytes": 1203,
+      "bytes": 1145,
       "path": "requirements.lock",
-      "sha256": "9c4477c70aa63abe54f508c23bcd57af0859fa55e1d61c65bc40359d252eb5f7"
+      "sha256": "bff46eccdceefa930cc4b729b70e43b3b2131bc5ac9c41d280a1aff87c9cb6a5"
     },
     {
       "bytes": 221,

@@ -610,6 +610,7 @@ _TEXT_EVIDENCE_SUFFIXES = frozenset(
         ".ini",
         ".js",
         ".json",
+        ".lock",
         ".md",
         ".ps1",
         ".py",
