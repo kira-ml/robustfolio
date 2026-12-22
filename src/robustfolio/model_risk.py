@@ -39,6 +39,7 @@ __all__ = [
     "ValidationRating",
     "build_evidence_manifest",
     "collect_evidence_paths",
+    "evidence_file_digest",
     "decide_validation",
     "findings_from_register",
     "load_register",
@@ -598,6 +599,45 @@ def sha256_file(path: str | Path, *, chunk_size: int = 1_048_576) -> str:
     return digest.hexdigest()
 
 
+_TEXT_EVIDENCE_SUFFIXES = frozenset(
+    {
+        ".bib",
+        ".cff",
+        ".cfg",
+        ".css",
+        ".csv",
+        ".html",
+        ".ini",
+        ".js",
+        ".json",
+        ".md",
+        ".ps1",
+        ".py",
+        ".sh",
+        ".tex",
+        ".toml",
+        ".txt",
+        ".typ",
+        ".yaml",
+        ".yml",
+    }
+)
+
+
+def evidence_file_digest(path: str | Path) -> tuple[str, int]:
+    """Return ``(sha256, bytes)`` over canonical content for the evidence manifest.
+
+    Text files are hashed with LF line endings, so the manifest is identical on
+    a Windows checkout (CRLF) and a Linux or macOS checkout (LF). Binary files
+    are hashed as stored.
+    """
+    p = Path(path)
+    data = p.read_bytes()
+    if p.suffix.lower() in _TEXT_EVIDENCE_SUFFIXES:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest(), len(data)
+
+
 def build_evidence_manifest(
     register: Mapping[str, Any], root: str | Path
 ) -> dict[str, Any]:
@@ -608,11 +648,12 @@ def build_evidence_manifest(
         path = _check_repo_path(root, relative)
         if not path.is_file():
             raise FileNotFoundError(f"evidence file not found: {relative}")
+        digest, nbytes = evidence_file_digest(path)
         files.append(
             {
                 "path": relative,
-                "sha256": sha256_file(path),
-                "bytes": path.stat().st_size,
+                "sha256": digest,
+                "bytes": nbytes,
             }
         )
 

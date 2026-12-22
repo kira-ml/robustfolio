@@ -14,6 +14,7 @@ do not add an experiment and do not change a measured number.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -34,7 +35,6 @@ from robustfolio.model_risk import (
     load_register,
     render_findings_register,
     render_summary,
-    sha256_file,
     validate_register,
 )
 
@@ -225,15 +225,43 @@ def test_evidence_manifest_is_deterministic() -> None:
     assert first["files"] == sorted(first["files"], key=lambda item: item["path"])
 
 
+TEXT_SUFFIXES = {
+    ".bib",
+    ".cff",
+    ".cfg",
+    ".css",
+    ".csv",
+    ".html",
+    ".ini",
+    ".js",
+    ".json",
+    ".md",
+    ".ps1",
+    ".py",
+    ".sh",
+    ".tex",
+    ".toml",
+    ".txt",
+    ".typ",
+    ".yaml",
+    ".yml",
+}
+
+
 def test_every_manifest_hash_matches_the_file() -> None:
+    # The manifest hashes canonical LF content for text files, so the same
+    # manifest verifies on a Windows CRLF checkout and a Linux LF checkout.
     manifest = json.loads(
         (DOSSIER / "evidence_manifest.json").read_text(encoding="utf-8")
     )
     for item in manifest["files"]:
         path = ROOT / item["path"]
         assert path.is_file(), item["path"]
-        assert item["bytes"] == path.stat().st_size
-        assert item["sha256"] == sha256_file(path)
+        data = path.read_bytes()
+        if path.suffix.lower() in TEXT_SUFFIXES:
+            data = data.replace(b"\r\n", b"\n")
+        assert item["bytes"] == len(data), item["path"]
+        assert item["sha256"] == hashlib.sha256(data).hexdigest(), item["path"]
 
 
 def test_generated_dossier_is_current() -> None:
