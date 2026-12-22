@@ -65,7 +65,7 @@ is not present.
 They can run the comparison against their own archive:
 
 ```bash
-python scripts/verify_release.py --archive <their snapshot archive> --run docs/published-run
+python scripts/verify_release.py --archive <their snapshot archive> --run docs/published-run --eligibility-lag 0
 ```
 
 Do **not** send them an archive. The project does not redistribute it, and a

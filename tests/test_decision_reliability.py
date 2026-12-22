@@ -6,8 +6,9 @@ question is whether the published decision is being described consistently.
 
 The operating-characteristic simulation is deliberately run at a small
 replication count here. The committed 4,000-draw artefact is the publication; the
-test only pins its structure and the qualitative result that matters: at the
-materiality bar, the level PSR gate does not fire on this pair.
+test pins its structure and the qualitative result that matters: at the
+materiality bar, the registered fixed-benchmark PSR gate is far below 80% power
+on this pair, but it is not literally zero.
 """
 
 from __future__ import annotations
@@ -85,7 +86,7 @@ def test_the_rule_has_no_null_successes(run_tables):
     assert row.partial == 0.0
 
 
-def test_the_psr_gate_does_not_fire_at_the_materiality_bar(run_tables):
+def test_the_psr_gate_is_far_below_eighty_percent_power(run_tables):
     returns, outcomes, _ = run_tables
     results = gate_oc.simulate(
         returns,
@@ -95,11 +96,12 @@ def test_the_psr_gate_does_not_fire_at_the_materiality_bar(run_tables):
         seed=20261017,
     )
     row = results[0]
-    # On this pair the level PSR is conservative, not anti-conservative: the
-    # paired difference is much less noisy than either level. The committed
-    # 4,000-draw run has 0/4,000; 200 draws is enough to reject "it usually fires".
-    assert row.psr_pass == 0.0
-    assert row.n_success == 0
+    # The registered gate is a level test against the observed baseline Sharpe,
+    # fixed at 0.7896. It fires in a minority of draws at a true 0.20 gap; it is
+    # not literally zero. 200 draws is enough to reject both "it never fires"
+    # and "it usually fires".
+    assert 0.08 < row.psr_pass < 0.30
+    assert 0 < row.n_success < 0.20 * 200
     assert row.gap_pass > 0.3
     assert row.folds_pass > 0.9
 
@@ -123,6 +125,9 @@ def test_the_committed_operating_curve_is_the_published_one():
     assert payload["reps"] >= 1000
     rows = {round(row["target_gap"], 10): row for row in payload["targets"]}
     assert rows[0.0]["n_success"] == 0
-    assert rows[0.2]["n_success"] == 0
-    assert rows[0.2]["psr_pass"] == 0.0
-    assert 0.5 < payload["mde80"] < 0.7
+    assert 0 < rows[0.2]["n_success"] < 0.15 * payload["reps"]
+    assert 0.10 < rows[0.2]["psr_pass"] < 0.30
+    # The registered level gate needs roughly 0.75 for 80% power; a curve that
+    # bottoms out at 0.6 cannot certify the 0.20 bar.
+    assert 0.70 < payload["mde80"] < 0.80
+    assert payload["psr_benchmark"] > 0.0

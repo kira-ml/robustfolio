@@ -3,8 +3,8 @@
 **Project:** `robustfolio`
 **Owner:** Ken Ira Lacson Talingting
 **Created:** 2026-10-14
-**Version:** 1.21
-**Last Updated:** 2026-11-29
+**Version:** 1.24
+**Last Updated:** 2026-12-08
 **Purpose:** Immutable record of every governance, experiment, and pivot decision in the project. Entries are append-only. Supersession is by a new entry, not by editing an old one.
 
 ---
@@ -78,6 +78,9 @@ Each entry uses the following fields:
 | DEC-20261108-044 | 2026-11-08 | GOVERNANCE | ACTIVE | Correct the country sample claim to external replication; do not label it confirmatory; prepare v1.1.1 and rebuild the DOI after review |
 | DEC-20261128-042 | 2026-11-28 | CLARIFICATION | ACTIVE | Clarify the concentration-share denominator (net total; positive-only diagnostic); record the null calibration and the prior 2026-11-22 finding |
 | DEC-20261129-045 | 2026-11-29 | METHODOLOGY | ACTIVE | Decision-reliability audit: §6.4 verdict taxonomy, solve-count correction, paired-design operating characteristics, comparator sensitivity, and country-margin downgrade (F35–F39) |
+| DEC-20261208-046 | 2026-12-08 | GOVERNANCE | ACTIVE | Add the model-risk validation dossier: MR-001 inventory and Tier 2 tiering, validation plan and report, findings register, monitoring plan, regulatory alignment map, and executable rating rule |
+| DEC-20261208-047 | 2026-12-08 | GOVERNANCE | ACTIVE | Reframe the working paper as a model-risk validation of decision reliability in financial ML; no measured number or verdict changed |
+| DEC-20261208-048 | 2026-12-08 | METHODOLOGY | ACTIVE | Red-team correction: fixed-benchmark operating characteristics, verifier interval coverage, cap-sweep provenance, country count, and claim-language errata (F40–F44) |
 
 **Gap note (001–011):** Resolved by DEC-20261015-014. The seed entries referenced in DEC-20261014-000 were not written and are not recoverable. They are treated as never having existed in this log.
 
@@ -2413,6 +2416,135 @@ the PDF metadata, title tests, essay index, and carousel were updated in the sam
 
 ---
 
+## DEC-20261208-046 - Add the model-risk validation dossier and executable rating rule
+
+**Date:** 2026-12-08
+**Type:** Governance and documentation; no measured number, frozen threshold, snapshot, or published verdict changed
+**Authority:** Owner review
+**Related:** `docs/model_risk/`; `src/robustfolio/model_risk.py`; `scripts/build_validation_dossier.py`; `tests/test_model_risk.py`; `docs/decision_reliability.md`; `pyproject.toml`; `CITATION.cff`
+
+**Context.** The project already had a decision-reliability audit: a frozen protocol, an operating-characteristic audit of the eight-gate rule, a comparator-sensitivity table, an external replication, and a reproduction protocol. It did not yet have an explicit **model-risk validation layer**. A reader in model risk management could see the evidence but not the inventory, tiering, validation plan, validation opinion, findings register, monitoring plan, or regulatory alignment map. The specialization is Model Risk & Model Validation with a focus on decision reliability in financial ML; the project's framing should make that explicit without inventing new evidence.
+
+**Decision.**
+
+1. Add `docs/model_risk/` as a linked validation dossier for model `MR-001`, the robustfolio portfolio-construction model family. The dossier contains an inventory and Tier 2 tiering (17/30), a retrospective validation plan, a validation report, a generated findings register, a pre-deployment monitoring plan, a regulatory alignment map, a generated summary, and a SHA-256 evidence manifest.
+2. Record the validation opinion as **conditionally validated for research use; not approved for production**. The rating follows from the material findings: the confirmatory slot is empty (F26), the gate has no power at its own 0.20 bar (F37), the comparator is selected on the same data and is unstable (F38), independent validation is not recorded, the vendor data cannot be redistributed, and the sample is not survivorship-free.
+3. Add `src/robustfolio/model_risk.py` with a transparent tiering rubric, finding vocabulary, conservative rating rule, evidence hashing, and deterministic renderers. Add `scripts/build_validation_dossier.py` to validate the register, apply the rule, and generate `validation_summary.md`, `findings_register.md`, and `evidence_manifest.json`. The builder refuses a declared rating that disagrees with the rule, duplicate finding IDs, missing evidence paths, or a research-only conditional rating that fails to say "not approved for production".
+4. Add `tests/test_model_risk.py`: tiering boundaries, rating-rule boundaries, register integrity, evidence hashes, generated-file freshness, the validation report's required sections, and the absence of an unqualified production approval in the dossier.
+5. Re-front the README and positioning around model-risk validation and decision reliability. Bump the package/citation version to 1.3.0. Add the dossier as row 11 of `docs/README.md`. No frozen protocol or method-spec file is edited.
+
+**Alternatives considered.**
+
+- **Leave the project framed only as a decision-reliability audit.** Rejected: the evidence was already there, but the model-risk vocabulary and the validation lifecycle were not. A reader should not have to infer the specialization from the code.
+- **Add new experiments to demonstrate model risk.** Rejected: the evidence is at its ceiling, the first sample is exploratory, and the TODO explicitly says not to add methods, datasets, or experiments. Adding a new experiment would create a new claim without the design to support it.
+- **Claim independent validation.** Rejected: the validator is the model owner. Independence cannot be manufactured by a document. It is recorded as a high open finding (`VR-21`).
+- **Rate the model "approved for production" because the code passes its certificate.** Rejected: the certificate answers an implementation question, not a decision-reliability question. The gate's power, the comparator's stability, and the missing confirmatory test are material.
+- **Use a single "model risk score" instead of a use restriction.** Rejected: a score invites averaging and false precision. The rating is a use restriction with conditions, and the findings are the evidence.
+- **Generate the whole dossier from JSON.** Rejected for the narrative sections: a validation opinion is judgement, not a template. The register, findings table, summary, and manifest are generated; the report and plan are written and reviewed.
+
+**Rationale.** [First Principles] The model-risk question is not "does the optimizer solve?" but "what decision does the model support, and is that decision reliable?" [Inversion] The dossier is designed to make the project fail its own validation if the evidence does not support the use; the rating is allowed to be "not approved for production." [Goodhart] The rating rule is executable and separated from the findings, so a validator cannot quietly edit the verdict. [Parsimony] The dossier adds no experiment and no new method; it organizes existing evidence and makes the use restriction explicit.
+
+**Reversibility.** Soft. The dossier and the generated artefacts can be revised, but a published rating or a public claim is harder to retract. The version bump is reversible; the use restriction should not be relaxed without new evidence.
+
+**Revisit trigger.** A new blind sample; a completed independent validation; a production or client-facing use proposal; a regulatory, licensing, or data-source change; a material data revision; a model change that alters the method set, decision rule, comparator, or inference; a public claim dispute; or the scheduled review on 2027-06-30.
+
+**Pre-mortem.** (a) The dossier becomes documentation theatre: a long validation report that does not change a decision. The generated rating rule and the explicit use restriction are the guard; a reader can check that the rating is "not approved for production" and that the findings drive it. (b) The rating overclaims because the register omits a material finding. The register is reviewed against the decision log; the material findings are linked to F-IDs. (c) The generated files drift from the register. `--check` and `tests/test_model_risk.py` fail on a stale generated file. (d) The model-risk framing obscures the empirical result. The README and validation report keep the result and its evidence level in front; the dossier is an interpretation, not a replacement. (e) A reader treats the regulatory map as a compliance claim. The map says "alignment, not compliance" and lists the gaps.
+
+**Evidence.** `python scripts/build_validation_dossier.py` writes the summary, findings register, and manifest; `--check` and `tests/test_model_risk.py` verify them. The register records findings with severity, status, residual risk, and remediation. The validation report's dimension ratings and conditions are derived from those findings. No measured number, threshold, or verdict changes; the published tables and the frozen protocol are untouched.
+
+**Review date:** 2027-06-30, or earlier on a trigger above.
+**Kill criterion:** if the dossier claims production approval without an independent validation, or if a generated rating disagrees with the findings, the validation layer is not trustworthy; withdraw the rating and correct the record.
+
+---
+
+## DEC-20261208-047 - Reframe the working paper as a model-risk validation of decision reliability
+
+**Date:** 2026-12-08
+**Type:** Governance and communication; no measured number, frozen threshold, snapshot, or verdict changed
+**Authority:** Owner review
+**Related:** `paper/paper.typ`; `essays/robustfolio-working-paper.pdf`; `essays/README.md`; `tests/test_paper.py`; `docs/model_risk/`; DEC-20261208-046
+
+**Context.** The repository now has a model-risk validation dossier, but the working paper still framed its contribution as a decision-reliability audit of a portfolio comparison. A reader of the paper alone would see the evaluation argument but not the model-risk validation: no explicit model inventory/use statement, no validation framework, no rating, and no statement that the model is not approved for production. The specialization is Model Risk & Model Validation with a focus on decision reliability in financial ML; the paper's framing should carry that specialization without changing the empirical study.
+
+**Decision.**
+
+1. Retitle the paper's subtitle to *Model risk, decision reliability, and reproduction in financial machine learning*, keeping the main title *The decision behind the ranking*. Update the document metadata, keywords, front matter, and abstract.
+2. Add a model-risk validation framework section after the research question: the model is `MR-001`, Tier 2, research decision-support; the frame covers conceptual soundness, data, implementation, outcomes, decision reliability, and governance; it aligns with SR 11-7, PRA SS1/23, and the NIST AI RMF, as an alignment rather than a compliance claim.
+3. Recast the contributions as eight: a model-risk validation opinion, the empirical result, two properties of the decision rule, the replication, and three design/reproduction contributions.
+4. Add the validation opinion to the claim ledger: conditionally validated for research use, not approved for production. Add model-risk limitations (self-validation, no independent sign-off, monitoring specified but not exercised) and a conclusion that separates implementation correctness from decision reliability.
+5. Add references [12]–[14]: SR 11-7, PRA SS1/23, and NIST AI RMF 1.0.
+6. Update `tests/test_paper.py` for the new title/subtitle and add checks for the validation framework. The page-count guard moves from 18 to 20 because the intentional validation section brought the paper to 20 pages; this is a layout guard, not a contribution threshold.
+7. Rebuild `essays/robustfolio-working-paper.pdf`; update `essays/README.md` to 20 pages and note the model-risk framing.
+
+**Alternatives considered.**
+
+- **Keep the decision-reliability framing only.** Rejected: the paper would remain a strong evaluation study but would not carry the model-risk validation layer the repository now supports.
+- **Paste model-risk labels into the abstract without changing the argument.** Rejected: that is model theatre. The framework section, use restriction, and limitations have to be substantive.
+- **Rewrite the empirical study or add a new experiment.** Rejected: no new evidence is needed, and adding an experiment would create a new claim without a pre-registration.
+- **Claim an independent validation.** Rejected: the validator is the model owner; the paper records the self-validation limitation instead.
+- **Keep the 18-page guard and cut the framework section.** Rejected: the framework is the specialization's technical content; a 20-page working paper is acceptable, and the guard is a layout check, not a scientific threshold.
+
+**Rationale.** [First Principles] The paper's object is the decision procedure; model risk is the risk that the procedure's output, or the decision it supports, is wrong or misused. [Inversion] The reframing is designed to make the paper fail if it overclaims: the rating is conditional, the self-validation is disclosed, and the empirical result remains a null. [Parsimony] No measured number, method, or experiment is added; the existing evidence is reorganized around the validation question.
+
+**Reversibility.** Soft. The paper can be re-fronted again, but a published PDF is harder to retract. The empirical claims, thresholds, and verdicts are unchanged.
+
+**Revisit trigger.** A completed independent validation; a new blind sample; a production-use proposal; a regulatory or data-licensing change; a paper claim dispute; or the scheduled validation review on 2027-06-30.
+
+**Pre-mortem.** (a) The paper becomes a model-risk label on an unchanged evaluation study — the framework section, the claim-ledger row, and the limitations are the guard. (b) The paper overclaims the validation because the rating is conditional — the abstract and conclusion say "not approved for production", and the self-validation is disclosed. (c) The 20-page length is read as bloat — the added material is the validation framework and the conclusion, not new tables of results. (d) A reader treats the SR 11-7/SS1/23 map as a compliance claim — the section says alignment, not compliance, and the model is a research artifact.
+
+**Evidence.** `python scripts/build_paper.py` builds a 20-page paper and 8-slide carousel. `python -m pytest -q tests/test_paper.py` passes 14 tests, including the title/status, validation-framework, table-value, no-typed-measurement, and claim-ledger checks. No measured number, threshold, snapshot, or verdict changed. The paper's source still imports every table value from `paper/generated/numbers.typ`.
+
+**Review date:** before the next public release.
+**Kill criterion:** if the paper claims production approval, independent validation, or a confirmatory result, the reframing has failed; withdraw the claim and correct the paper.
+
+**Title note (2026-12-08).** The subtitle is revised to *Comparator choice, test power, and the reproduction of a portfolio verdict*. The change removes the explicit specialization terms from the title while preserving the paper's subject and contribution; the abstract, validation framework, and conclusion still establish the specialization. No measured number, claim, or evidence tier changed. `tests/test_paper.py` was updated and passes 14 tests; the paper remains 20 pages and the PDF is rebuilt.
+
+---
+
+## DEC-20261208-048 - Red-team correction: fixed-benchmark power, verifier scope, and claim-language errata
+
+**Date:** 2026-12-08
+**Type:** Methodology and claim correction; no frozen threshold, snapshot, or verdict changed
+**Authority:** Owner review after an independent red-team pass
+**Related:** `docs/REDTEAM_2026-12-08.md`; `scripts/gate_operating_characteristics.py`; `scripts/verify_release.py`; `scripts/cap_sweep.py`; `scripts/certify_engine.py`; `paper/paper.typ`; `docs/model_risk/`; findings **F40–F44**.
+
+**Context.** An independent re-run of the operating-characteristic simulation found that it evaluated the PSR against the *resampled* baseline Sharpe on each draw, not the **observed** baseline Sharpe the protocol registers as a fixed scalar. The resulting `0/4,000` and `0.57` figures were therefore the operating characteristics of a different test. The same review found that the verifier compared only 18 point-estimate columns, that the cap sweep was generated from the pre-correction run, that the country cross-section description double-counted Hong Kong and Singapore, and that the validation register omitted the project's own F6/F14 findings.
+
+**Findings.**
+
+- **F40 — operating-characteristic benchmark.** The registered PSR is a level test against `B3`'s observed Sharpe (`0.7896`), fixed across draws. The simulation used `annualized_sharpe(base_draw)`, which turns it into a paired-benchmark test. With the fixed benchmark, the corrected paired simulation gives **332/4,000 full-rule successes (8.3%)**, a **PSR pass rate of 17.7% (708/4,000)**, and an **80%-power target gap of 0.75**. The earlier **0/4,000** and **0.57** are withdrawn. The analytic independence approximation is about 15%; the note's separate simulation is 24%. Those are different estimators of the same fixed-benchmark gate, not an “independence approximation” and a “paired design.” The qualitative conclusion — the gate is far below 80% power at its own bar — survives; the claim that it had literally zero power does not.
+- **F41 — cap-sweep provenance.** `cap_sweep.py` read the pre-correction table and used the default lag 0. It now pins the corrected run and lag 1. Regenerated deltas are `M1−B3 = +0.011` at the 40% cap and `M2−B3 = +0.139` at no cap; the qualitative conclusion is unchanged.
+- **F42 — verifier scope.** `verify_release.py` disabled the bootstrap, so the published 90% intervals were never compared. It now enables the bootstrap and compares all **46** columns; the local archive run reports `EXACT`, max abs diff `0.000e+00`, `M1 FAILURE / M2 FAILURE`.
+- **F43 — country cross-section.** The list is 14 developed markets, **including Hong Kong and Singapore**, plus Mexico, Malaysia, Korea and Taiwan: 18, not 20. The paper and README are corrected.
+- **F44 — claim-language and calibration errata.** The historical sentence that the exploratory verdict is “a statement about the effect being absent” is withdrawn; the supported reading is the descriptive bound. `M1` is not a precise zero: the point estimate is −0.003 with a 90% interval [−0.096, +0.081]. The 80–100% calibration band is weak: 81.5% coverage at n = 108 has a 95% Wilson interval of about [73.1%, 87.7%], excluding the nominal 90%. `calibration.csv` and `design.csv` are now committed.
+
+**Decision.**
+
+1. Correct `gate_operating_characteristics.py` to use the fixed observed benchmark; extend the target grid to 0.80; regenerate the JSON/Markdown and the sensitivity grid. The paper, README, carousel, brief, and dossier now report 332/4,000, 17.7%, and 0.75, and explicitly withdraw 0/4,000 and 0.57.
+2. Correct the verifier to compare all 46 published columns, including the bootstrap intervals.
+3. Correct the cap sweep to use the corrected run and lag 1; regenerate the table and paper.
+4. Correct the country description and disclose that the country tables predate the eligibility correction; a lag-1 diagnostic keeps `B1` best and both treatments below it.
+5. Add the missing findings to the model-risk register (`VR-26`–`VR-35`) and update the validation report's calibration and power language.
+6. Add a harness-level regression test that the adapter forwards the eligibility lag, and a `RuntimeWarning` on the pre-correction default.
+7. Correct `M1`'s “genuine zero” language and the historical absence claim.
+
+**Alternatives considered.** Keeping the old 0/4,000 and 0.57 because they were already published was rejected: the number is the central quote, and it describes the wrong rule. Calling the two simulations “independence” and “paired” and keeping both was rejected: both are simulations of the registered gate with different estimators, and the fixed benchmark is the protocol. Re-running the country sample on the corrected convention was deferred to avoid a second cascade until the citation and table provenance are reviewed; the limitation is disclosed and the negative conclusion is conservative. Widening the verifier tolerance was rejected: the verifier should compare more columns, not fewer.
+
+**Rationale.** [Inversion] The most quotable result was the one most exposed to a silent rule change. [Goodhart] A dramatic zero is a target; the correct number is less dramatic and more defensible. [Parsimony] The correction changes the simulation and the claims, not the model, the sample, or the verdict.
+
+**Reversibility.** Soft for code and documents; the old figures remain in git history and in the historical notes. The registered verdicts are unchanged.
+
+**Pre-mortem.** (a) A reader sees the old 0/4,000 in an essay and the new 332/4,000 in the paper — the correction banners and `REDTEAM_2026-12-08.md` name both. (b) The corrected 8.3% is read as “the rule is fine” — the paper says 80% power needs 0.75 and the rule is far below its bar. (c) The country lag 0 is read as a confirmed replication — the country README and paper disclose the convention. (d) The fixed-benchmark simulation is read as a general power guarantee — the table caption says conditional on this sample's joint distribution and fixed gates.
+
+**Evidence.** `python scripts/gate_operating_characteristics.py --run docs/published-run-lagged --reps 4000 --sensitivity` gives 0.052/0.000 at 0.00, 0.177/0.083 at 0.20, 0.753 at 0.70, 0.841 at 0.80, and MDE 0.754. `python scripts/verify_release.py --archive ... --run docs/published-run-lagged --eligibility-lag 1` reports 46 columns, `EXACT`, `M1 FAILURE / M2 FAILURE`. `python scripts/cap_sweep.py --out docs/published-run-lagged` reproduces the 0.30 arm and gives +0.011/+0.139. `python scripts/certify_engine.py` defaults to lag 1 and reports zero rejections, worst residual 1.487e-11.
+
+**Review date:** before the next public release.
+**Kill criterion:** if the paper or README reintroduces 0/4,000 or 0.57 as the registered gate's fixed-benchmark operating characteristic, or reports the verifier as covering intervals it does not compare, the correction has failed; withdraw the claim and restore the correction banner.
+
+**Typography note (2026-12-08).** The paper's body is now set in **Libertinus Serif** (10.5pt) with **New Computer Modern Math**, a 25mm A4 margin, compact leading, 12.5/10.8pt section headings, 9pt tables, 9pt references, and 8.8pt captions. Times New Roman was considered and rejected as the default: it is legible and common in some finance journals, but it has a weaker math companion and a Word-document feel; Libertinus/New Computer Modern is the more contemporary technical-paper pairing. No text, equation, table value, figure, finding, or conclusion changed. The paper is 18 pages; the length guard is back at 18.
+
+---
+
 ## Revision history
 
 | Date | Change | Author |
@@ -2452,6 +2584,9 @@ the PDF metadata, title tests, essay index, and carousel were updated in the sam
 | 2026-10-18 | Added DEC-20261018-041 (**the verdict is now published and compared exactly**). Asked to design a one-page public summary, the first question that mattered was *where each number on it comes from* — and the PSR/DSR values were not in the published set. Closing that gap found the larger defect: `verify_release.py` compared the metrics and the **ranking**, and the ranking was standing in for the verdict, while §6.1–§6.4 decide on a conjunction of eight gates that no ranking represents. `docs/published-run/decisions.csv` is now committed (1,116 bytes, copied verbatim from the run whose `outcomes.csv` is byte-identical to the published one), every decision-bearing field of it is compared **exactly** — index, baseline, the eight `pass_*` gates, the three summary flags and `verdict` itself — and the check now **prints** the verdict it compared. `reproduce()` calls `reporting.build_report`, the same function that *writes* the published CSVs, so the check cannot drift from the writer. **A second, smaller defect in the same class:** correcting "six orders of magnitude" at DEC-038's revision row had missed **two** further instances — one in the verifier, **wrapped across a line break** so that no text search for the phrase could reach it, and one in `tests/test_release_verification.py` reading "six decimals" where the report prints four; the earlier search had covered `docs/`, `essays/`, `notes/` and the README and not `scripts/`, `src/` or `tests/`. The margin is now **derived** from `report.PRINTED_DECIMALS` and `verify_release.TOLERANCE` and asserted by a test rather than restated. **Also:** seven new hermetic tests, one of which derives the exact-column list from the artefact's dtypes so a new gate cannot be added to the table and compared with a tolerance (this row said "thirteen" when it was first written; the file went from 10 tests to 17, and the revision row is corrected here rather than left to stand — the same class of error, in the same commit, as the one it describes); and **this file's own index is repaired** — it had stopped at DEC-20261017-031, ten entries earlier, with each appended row's date and type read from the entry rather than from the revision history. Release unaffected: the archive, its digest, the bundle hash, the snapshot id and `outcomes.csv` are untouched. `docs/README.md` to v1.25, `docs/published-run/README.md` to v1.3. | Ken Ira Lacson Talingting |
 | 2026-11-28 | Added DEC-20261128-042 (**concentration-share denominator clarified**): the registered denominator is the net total over all folds, including negative folds; the positive-only share is 27.7% for `M2` and is a diagnostic, under which `M2` would be PARTIAL rather than FAILURE. The 40% threshold is not a calibrated null: a centered block-bootstrap gives a median share of 0.73 and a null fail rate of 80.5%, so the gate's failure is not evidence of concentration. `M1`'s 50.5% is vacuous on the primary metric because its net-Sharpe gap is −0.0036. `paired_inference.py`'s `folds_positive` is renamed `leave_one_out_positive`; the published fold tables are committed; `scripts/fold_concentration.py` recomputes both shares. The prior `docs/REDTEAM_2026-11-22.md` F1 finding is cited, and its non-incorporation is recorded. No result or threshold changed. | Ken Ira Lacson Talingting |
 | 2026-11-29 | Added DEC-20261129-045 (**decision-reliability audit**): findings F35–F39. F35 corrects the implementation of §6.4's verdict taxonomy (failing significance or materiality is FAILURE; PARTIAL is only significant-and-material-but-not-robust), with no change to the registered verdicts. F36 corrects the solve count to 1,176 method-rebalances / 1,008 optimizer constructions / 840 convex QP solves. F37 replaces the independence-case "24% power / 0.72 MDE" with the paired-design operating characteristic (0/4,000 SUCCESS at 0.20; 80%-power target 0.57) and keeps the old number as a sensitivity. F38 adds the full comparator-sensitivity table and records the selected-comparator bias. F39 reports the country B1–B2 margin (0.0104, 90% interval [−0.009, +0.029]) and describes the cross-section as developed-market. New scripts `gate_operating_characteristics.py` and `comparator_sensitivity.py`; `verify_release.py --eligibility-lag`; paper, README, positioning, checklist, reviewers' guide, one-pager, carousel, and lagged-run README corrected. The frozen protocol is not edited. | Ken Ira Lacson Talingting |
+| 2026-12-08 | Added DEC-20261208-046 (**model-risk validation layer**): `docs/model_risk/` dossier for `MR-001`, with Tier 2 inventory/tiering, retrospective validation plan, validation report, generated findings register, pre-deployment monitoring plan, regulatory alignment map, generated summary, and SHA-256 evidence manifest. Added `src/robustfolio/model_risk.py`, `scripts/build_validation_dossier.py`, and `tests/test_model_risk.py`. Rating: conditionally validated for research use; not approved for production. No measured number, threshold, or verdict changed. Version 1.3.0. | Ken Ira Lacson Talingting |
+| 2026-12-08 | Added DEC-20261208-047 (**paper reframing**): the working paper's subtitle, abstract, contributions, validation framework, limitations, conclusion, references, and claim ledger now establish model-risk validation and decision reliability in financial ML. No measured number, threshold, or verdict changed. The paper is 20 pages; the length guard moves from 18 to 20 as a layout check. `tests/test_paper.py` passes 14 tests. | Ken Ira Lacson Talingting |
+| 2026-12-08 | Added DEC-20261208-048 (**red-team correction**): F40 fixed-benchmark operating characteristics (332/4,000, 8.3%, MDE 0.75; 0/4,000 and 0.57 withdrawn), F41 cap-sweep provenance, F42 verifier intervals (46 columns), F43 country cross-section count, F44 claim-language/calibration errata. Code and public artefacts regenerated; registered verdicts unchanged. | Ken Ira Lacson Talingting |
 
 ---
 

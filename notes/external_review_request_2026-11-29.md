@@ -26,7 +26,7 @@ result. Comments are recorded with the reviewer's name only if the reviewer agre
 > comparator table complete and correctly interpreted; (3) is the country sample labeled
 > at the correct strength. The repository is hermetic; no vendor data or snapshot archive
 > is needed for the checks. The packet is `notes/external_review_request_2026-11-29.md`
-> at the current `feat/backtest-audit` HEAD.
+> at the repository HEAD (`main`).
 >
 > Please return **holds / does not hold / cannot determine** for each question, with the
 > command or file that supports the answer. I will record the result in the decision log,

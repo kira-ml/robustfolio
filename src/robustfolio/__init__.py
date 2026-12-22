@@ -1,3 +1,3 @@
-"""robustfolio: walk-forward, cost-aware portfolio benchmark."""
+"""Model-risk validation and decision-reliability primitives for financial ML."""
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"

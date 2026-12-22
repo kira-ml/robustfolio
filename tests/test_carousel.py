@@ -54,8 +54,8 @@ def test_every_headline_number_is_in_the_pdf(built):
     for value in (
         "0.8535",
         "0.72",
-        "0.57",
-        "0 of 4000",
+        "0.75",
+        "332 of 4000",
         "0.917",
         "0.147",
         "0.064",

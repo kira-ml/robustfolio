@@ -32,6 +32,7 @@ the thin snapshot adapter.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Callable
 
@@ -379,21 +380,29 @@ def run_method(
     snapshot,
     method: str,
     *,
-    eligibility_lag_months: int = 0,
+    eligibility_lag_months: int = 1,
     **kwargs,
 ) -> BacktestResult:
     """Snapshot adapter: :func:`run_harness` against an immutable PIT snapshot.
 
     ``eligibility_lag_months`` is the corrected point-in-time convention:
     membership windows are read at ``t``, while history, ADV and price are read
-    at ``t - lag``. The default 0 preserves the frozen run. A corrected run
-    uses 1 and records the choice in its manifest.
+    at ``t - lag``. The default 1 is the corrected published run. Pass 0 only to
+    reproduce the pre-correction audit record; that path warns because it includes
+    a one-month filter look-ahead.
     """
     if eligibility_lag_months:
 
         def eligible(t):
             return snapshot.eligible(t, lag_months=eligibility_lag_months)
     else:
+        warnings.warn(
+            "eligibility_lag_months=0 is the pre-correction convention: the "
+            "history/ADV/price filters are read at t, not t-1, so the run includes "
+            "a one-month filter look-ahead. Use 1 for the corrected published run.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
         eligible = snapshot.eligible
     return run_harness(
         snapshot.monthly_total_returns(),

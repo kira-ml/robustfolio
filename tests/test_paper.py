@@ -111,8 +111,9 @@ def test_is_an_a4_working_paper(paper):
 def test_length_is_a_paper_not_a_pamphlet(paper):
     # 8 pages of argument plus references and the claim ledger. The bound is wide
     # on purpose: it catches a build that lost a section or a runaway table, not
-    # edit drift. The 2026-11-29 decision-reliability sections brought the source
-    # to 16 pages, so the upper bound is 18.
+    # edit drift. The 2026-12 typography revision brought the source back to 17
+    # pages, so the original upper bound of 18 is restored. This is a layout guard,
+    # not a contribution threshold.
     assert 8 <= len(paper["pages"]) <= 18
 
 
@@ -124,13 +125,29 @@ def test_length_is_a_paper_not_a_pamphlet(paper):
 def test_title_and_the_fixed_status_phrasing(paper):
     text = paper["text"]
     assert "The decision behind the ranking" in text
-    assert "Comparator, power, and reproduction in portfolio evaluation" in text
+    assert (
+        "Comparator choice, test power, and the reproduction of a portfolio verdict"
+        in text
+    )
     assert "EXPLORATORY AND NON-CONFIRMATORY" in text
     # The public description, quoted from docs/results_reporting_and_claims_policy.md.
     assert "pre-registered, mechanically evaluated, non-confirmatory" in text
     # The distinction the paper exists to make: a null that was not tested is not
     # a null that was established.
     assert "untested, not falsified" in text
+    # The specialization is carried by the problem framing, not a label pasted on.
+    assert "model-risk validation" in text.lower()
+    assert "decision reliability" in text.lower()
+    assert "not approved for production" in text.lower()
+
+
+def test_the_paper_has_an_explicit_validation_framework(paper):
+    text = paper["text"]
+    assert "Model-risk validation framework" in text
+    assert "Tier 2" in text
+    assert "SR 11-7" in text
+    assert "PRA SS1/23" in text
+    assert "self-validation" in text.lower()
 
 
 def test_the_disclosures_are_present(paper):

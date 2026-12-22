@@ -59,14 +59,14 @@
 // ---------------------------------------------------------------------------
 
 #set document(
-  title: "The decision behind the ranking: comparator, power, and reproduction in portfolio evaluation",
+  title: "The decision behind the ranking: comparator choice, test power, and the reproduction of a portfolio verdict",
   author: "Ken Ira Lacson Talingting",
-  keywords: ("pre-registration", "operating characteristics", "portfolio construction", "reproducibility", "null result"),
+  keywords: ("model risk", "model validation", "decision reliability", "financial machine learning", "pre-registration", "operating characteristics", "portfolio construction", "reproducibility", "null result"),
 )
 
 #set page(
   paper: "a4",
-  margin: (top: 24mm, bottom: 24mm, x: 25mm),
+  margin: (top: 25mm, bottom: 25mm, x: 25mm),
   footer: context [
     #set text(size: 7.5pt, fill: luma(115))
     #grid(
@@ -77,54 +77,56 @@
   ],
 )
 
-#set text(font: "New Computer Modern", size: 10.5pt, lang: "en", hyphenate: true)
-#set par(justify: true, leading: 0.70em, spacing: 1.05em)
+// Libertinus Serif is a contemporary academic serif with a calm, compact
+// texture and a companion math font. It reads more like a modern ML / quant
+// working paper than Times New Roman and does not look like a Word document.
+#set text(font: "Libertinus Serif", size: 10.5pt, lang: "en", hyphenate: true)
+#show math.equation: set text(font: "New Computer Modern Math")
+#set par(justify: true, leading: 0.66em, spacing: 1.00em)
 
 #set heading(numbering: "1.1")
-#show heading.where(level: 1): it => block(above: 1.6em, below: 0.55em)[
-  #set text(size: 13pt, weight: "bold")
+#show heading.where(level: 1): it => block(above: 1.35em, below: 0.55em)[
+  #set text(size: 12.5pt, weight: "bold")
   #it
-  #v(-0.35em)
-  #line(length: 100%, stroke: 0.4pt + luma(165))
 ]
-#show heading.where(level: 2): it => block(above: 1.5em, below: 0.40em)[
-  #set text(size: 11pt, weight: "bold")
+#show heading.where(level: 2): it => block(above: 1.15em, below: 0.35em)[
+  #set text(size: 10.8pt, weight: "bold")
   #it
 ]
 
 #set figure(numbering: "1")
-#set table(stroke: none, inset: (x: 4pt, y: 3.2pt))
-#set list(spacing: 0.55em)
-#set enum(spacing: 0.55em)
+#set table(stroke: none, inset: (x: 4.5pt, y: 3.4pt))
+#set list(spacing: 0.50em)
+#set enum(spacing: 0.50em)
 
-#show figure: set block(spacing: 1.5em)
-#show figure.caption: it => block(width: 100%, above: 0.45em)[
+#show figure: set block(spacing: 1.35em)
+#show figure.caption: it => block(width: 100%, above: 0.30em, below: 0.35em)[
   #set text(size: 8.8pt)
   #set par(justify: false, leading: 0.55em)
   // Left, not centred: a centred caption indents its first line to wherever the
   // longest line happens to start, so two tables side by side begin differently.
   #align(left, it)
 ]
-#show table: set text(hyphenate: false)
+#show table: set text(size: 9pt, hyphenate: false)
 
 // ---------------------------------------------------------------------------
 // Front matter
 // ---------------------------------------------------------------------------
 
 #align(center)[
-  #text(size: 20pt, weight: "bold")[The decision behind the ranking]
+  #text(size: 18.5pt, weight: "bold")[The decision behind the ranking]
   #v(0.15em)
-  #text(size: 15pt, weight: "bold")[Comparator, power, and reproduction in portfolio evaluation]
+  #text(size: 13pt, weight: "bold")[Comparator choice, test power, and the reproduction of a portfolio verdict]
   #v(0.30em)
-  #text(size: 11pt)[
-    A registered comparison of seven portfolio constructions, an
-    operating-characteristic audit of its decision rule, and a reproduction claim
-    that was wrong twice
+  #text(size: 10.3pt)[
+    A model-risk validation of seven portfolio constructions, an
+    operating-characteristic audit of the decision rule that ranks them, and a
+    reproduction claim that was wrong twice
   ]
-  #v(0.95em)
+  #v(0.85em)
   #text(size: 10pt)[Ken Ira Lacson Talingting]
   #v(0.10em)
-  #text(size: 8.5pt, fill: luma(100))[Working paper - October 2026; revised November 2026]
+  #text(size: 8.5pt, fill: luma(100))[Working paper - October 2026; revised December 2026]
 ]
 
 #v(0.9em)
@@ -146,58 +148,76 @@
   non-confirmatory_. Net *excess* Sharpe only, at stated costs, with intervals; no absolute
   return claim; nothing here is an investable return. *Review status:* not peer-reviewed;
   one external reviewer with an applied-mathematics / machine-learning background provided
-  comments. No finance or portfolio-risk referee has reviewed the paper.
+  comments. No finance or portfolio-risk referee has reviewed the paper. No independent
+  model-validation sign-off is recorded.
 ]
 
 #v(0.9em)
 
-#block(inset: (left: 7pt, right: 7pt))[
-  #set text(size: 9.6pt)
-  #set par(leading: 0.64em)
-  *Abstract.* This paper studies the decision procedure behind a portfolio **ranking**, not only
-  the performance of a portfolio. It compares #n-methods constructions for spreading a
-  portfolio across #n-assets US equity, bond, commodity and real-estate ETFs over
-  #n-months out-of-sample months. Two of them are treatments, and each differs from a
-  sample-covariance, sample-mean mean--variance baseline (`B3`) in exactly one
-  component: `M1` replaces the sample covariance with a Ledoit--Wolf shrinkage
-  estimate; `M2` replaces the sample mean with a Black--Litterman posterior. The
-  decision rule was fixed before the run and is a conjunction — a net excess Sharpe
-  advantage of at least #fmt(gap-bar, 2) over the best baseline, a probabilistic
-  Sharpe ratio above #fmt(psr-bar, 2) against that same baseline, and six further
-  gates — not a ranking. Both treatments fail the registered rule.
+#block(inset: (left: 8pt, right: 8pt))[
+  #set text(size: 9.8pt)
+  #set par(leading: 0.60em)
+  *Abstract.* This paper is a **model-risk validation** of a decision procedure in
+  financial machine learning, not only an evaluation of a portfolio. The model under
+  validation is a family of #n-methods portfolio constructions and the eight-gate rule
+  that compares them: #n-assets US equity, bond, commodity and real-estate ETFs over
+  #n-months out-of-sample months. Two constructions are treatments, and each differs
+  from a sample-covariance, sample-mean mean--variance baseline (`B3`) in exactly one
+  component: `M1` replaces the sample covariance with a Ledoit--Wolf shrinkage estimate;
+  `M2` replaces the sample mean with a Black--Litterman posterior. The validation asks
+  whether the procedure produces a **reliable decision** — whether its error rates are
+  known under the null and at the materiality bar, whether the verdict is stable under
+  defensible analyst choices, and whether a third party can reproduce it. The rule was
+  fixed before the run and is a conjunction — a net excess Sharpe advantage of at least
+  #fmt(gap-bar, 2) over the best baseline, a probabilistic Sharpe ratio above
+  #fmt(psr-bar, 2) against that same baseline, and six further gates — not a ranking.
+  Both treatments fail the registered rule.
 
   The paper's second subject is the rule itself. Its significance gate is a level
-  test: it required an observed gap of about #fmt(paired.methods.M2.psr-required, 2).
-  The original audit reported #pct(paired.methods.M2.psr-power, 0) power at the
-  #fmt(gap-bar, 2) bar under an independence approximation. A paired simulation of the
-  design actually run puts the leading treatment's rule success rate at #oc.bar-success of
-  #oc.reps draws at that bar, and its 80%-power target gap at #fmt(oc.mde80, 2). The difference is the
-  design's correlation, not a new experiment: under the design actually run, the gate could
-  not certify its own bar.
-  A post-hoc paired reading is better powered and puts the leading treatment's 90%
-  upper bound at #fmt(paired.methods.M2.ci-high, 3), below the bar, while remaining
-  exploratory. A comparator-sensitivity table shows that against three of the five
-  baselines the point estimates clear #fmt(gap-bar, 2), but the turnover gate fails (and
-  against `B4` the drawdown gate too); against the selected comparator the
-  probabilistic-Sharpe and gap gates fail. The
-  verdict *label* is comparator- and reading-dependent; the *failure* is not. Against four
-  of the five baselines the significance gate fails; against `B4` it passes, and the
-  turnover and drawdown gates fail. A second country-ETF sample, with a protocol dated 2026-11-05 but
-  no independently verified freeze, does not rescue the
-  treatments: equal weight is the best baseline, both treatments' point estimates are
-  below it, and the treatment advantage does not replicate. The benchmark lesson does,
-  in the weaker sense that the identity of the best baseline changes.
+  test against the observed baseline Sharpe, fixed at #fmt(oc.psr-benchmark, 4); it
+  required an observed gap of about #fmt(paired.methods.M2.psr-required, 2). The
+  original note reported an analytic independence approximation of
+  #pct(paired.methods.M2.psr-power-analytic, 0) and a separate simulated
+  registered-gate power of #pct(paired.methods.M2.psr-power, 0). A paired simulation
+  of the design actually run, with the benchmark held at its observed value, puts the
+  full rule's success rate at #oc.bar-success of #oc.reps draws at that bar, and its
+  80%-power target gap at #fmt(oc.mde80, 2). The earlier 0/4,000 result was produced
+  by a PSR evaluated against a resampled baseline, not the registered fixed benchmark;
+  it is withdrawn. The qualitative conclusion — the gate cannot certify its own bar —
+  survives, but the effect is less extreme than reported. That is a
+  **decision-reliability finding**, not a performance finding. A post-hoc paired reading is better powered and
+  puts the leading treatment's 90% upper bound at #fmt(paired.methods.M2.ci-high, 3),
+  below the bar, while remaining exploratory. A comparator-sensitivity table shows that
+  against three of the five baselines the point estimates clear #fmt(gap-bar, 2), but
+  the turnover gate fails (and against `B4` the drawdown gate too); against the selected
+  comparator the probabilistic-Sharpe and gap gates fail. The verdict *label* is
+  comparator- and reading-dependent; the *failure* is not. Against four of the five
+  baselines the significance gate fails; against `B4` it passes, and the turnover and
+  drawdown gates fail. A second country-ETF sample, with a protocol dated 2026-11-05 but
+  no independently verified freeze, does not rescue the treatments: equal weight is the
+  best baseline, both treatments' point estimates are below it, and the second sample is
+  also below the bar — consistent with no established advantage, not evidence that the
+  first sample's estimate was zero. The benchmark lesson does, in the weaker sense that
+  the identity of the best baseline changes.
 
-  Under the registered family size of one, both strategies clear a deflated-Sharpe
-  test against zero (M1 p = #fmt(v1.dsr, 4), M2 p = #fmt(v2.dsr, 4)); at the family
-  size of seven that the comparison actually spans, the values are M1
+  Under the registered family size of one, both strategies clear a deflated-Sharpe test
+  against zero (M1 p = #fmt(v1.dsr, 4), M2 p = #fmt(v2.dsr, 4)); at the family size of
+  seven that the comparison actually spans, the values are M1
   #fmt(paired.methods.M1.dsr.n7, 4) and M2 #fmt(paired.methods.M2.dsr.n7, 4). The
   registered rule therefore places the *comparison* constraint in the declared benchmark
   rather than in the deflation it registered — a choice of family size, not a property
   of the data. Because validating the reporting layer required running the frozen
   configuration first, no blind test exists: the run is exploratory and the hypotheses
-  are untested, not falsified. The paper's third subject is the instrument — what a
-  reproduction check can prove, and what it cannot.
+  are untested, not falsified. The paper's third subject is the validation evidence a
+  third party can check: a reproduction protocol that separates decisions from
+  measurements, and the two times that protocol falsified its own claim.
+
+  The model is **conditionally validated for research use; not approved for
+  production**. The numerical implementation passes its certificate and its leakage
+  tests; the decision rule is far below 80% power at its own materiality bar, the
+  comparator is selected on the same data, the confirmatory slot is empty, and
+  independent validation is not recorded. The contribution is the validation apparatus
+  and the negative result it supports, not a strategy recommendation.
 ]
 
 #v(0.6em)
@@ -207,6 +227,14 @@
 // ---------------------------------------------------------------------------
 
 = The question
+
+A model is a simplification used to support a decision. **Model risk** is the risk that the
+model's output, or the decision it supports, is wrong or misused. In financial machine
+learning, that risk is not exhausted by a poor forecast: a decision rule can look rigorous
+and still be unable to detect the effect it was built for; a comparator can be chosen on
+the same data it is used to beat; a reproduction claim can exceed the mechanism that
+supports it. Validation asks whether the evidence supports the use, not whether the code
+runs.
 
 Robust portfolio construction is usually sold as a cure for estimation error. The argument is
 old and sound [1]: a mean--variance optimiser treats estimated means and covariances as if
@@ -228,6 +256,13 @@ material; and how much does the verdict move when the comparator, the denominato
 family size is changed within the range the protocol leaves open? The portfolio comparison is
 the instrument that makes those questions concrete.
 
+A decision is **reliable** when the procedure that produced it has known error rates under the
+data-generating process, is stable under defensible analyst choices, and can be reproduced by
+someone who does not trust the analyst. That definition is operational: it does not ask whether
+a method is elegant or whether its Sharpe ratio is high. It asks what the rule would do if the
+truth were known, and what it does when the same question is asked with a different but equally
+defensible comparator, threshold, or denominator.
+
 The setting is financial machine learning in the broad sense: a statistical model produces
 portfolio weights, and a decision procedure turns its output into a claim. The constructions
 here are portfolio rules rather than learned predictors, but the evaluation questions -
@@ -243,24 +278,31 @@ registered rule. Neither is rescued by a cost sweep or by the fold structure, an
 intervals do not separate them from the
 baseline.
 
-Seven things are contributed: one empirical result, two properties of the decision rule, one
-replication, and three design or reproduction contributions:
+Eight things are contributed: a model-risk validation opinion, an empirical null, three
+properties of the decision rule, one replication, and two design or reproduction
+contributions:
 
++ a **model-risk validation** of the decision procedure: a Tier 2 inventory and use statement,
+  a six-dimension evidence audit, and a rating that conditionally validates the research
+  apparatus while withholding production approval because the rule is far below 80% power at
+  its bar, the comparator is unstable, and independent validation is absent;
 + a single-factor registered comparison, in which each treatment differs from the baseline in
   one component, so a difference is attributable to that component rather than to a bundle;
-+ an operating-characteristic audit of the **full eight-gate rule**: for the leading
-  treatment at the #fmt(gap-bar, 2) bar it returns SUCCESS in #oc.bar-success of #oc.reps
-  paired simulated draws, and its 80%-power target gap is #fmt(oc.mde80, 2). The earlier
-  #pct(paired.methods.M2.psr-power, 0) figure was an independence approximation; the paired
-  design is less noisy in the difference and *less* able to cross the level gate, not more;
++ an operating-characteristic audit of the **return-dependent gates of the eight-gate rule**
+  (turnover and drawdown held at their observed pass state): for the leading treatment at
+  the #fmt(gap-bar, 2) bar it returns SUCCESS in #oc.bar-success of #oc.reps paired draws,
+  and its 80%-power target gap is #fmt(oc.mde80, 2). The original note's analytic
+  independence approximation was #pct(paired.methods.M2.psr-power-analytic, 0); its separate
+  simulated gate power was #pct(paired.methods.M2.psr-power, 0). The earlier 0/4,000 result
+  came from a resampled benchmark and is withdrawn;
 + a comparator-sensitivity table: against three of the five baselines the point estimate
   clears #fmt(gap-bar, 2), but the turnover gate fails; against the selected comparator the
   probabilistic-Sharpe and gap gates fail. The verdict label is comparator- and
   reading-dependent; the failure is not: the binding gate changes, but no comparator
   yields a success;
 + a second sample on country ETFs, with a protocol dated 2026-11-05 but no independently
-  verified freeze, where the treatment advantage does not replicate and the selected baseline
-  changes from sample MVO to 1/N;
+  verified freeze, where both treatments are below the selected baseline and the second
+  sample is also below the bar; the selected baseline changes from sample MVO to 1/N;
 + evidence that under a single registered comparison the deflation machinery is inert, and
   the *declared benchmark* is what decides the test — which makes fixing the comparator a
   statistical requirement rather than bookkeeping;
@@ -269,13 +311,62 @@ replication, and three design or reproduction contributions:
 + a reported null, with the rule that produced it, the clause that was ambiguous, and the
   circumstances under which it would have said otherwise.
 
-What this is not: a claim of tradable alpha, a confirmatory test, or a survey. The sample is
-one universe, one period, one cost model, and the hypotheses remain untested. The decision-rule
-results are conditional on this sample's joint distribution, not general laws of portfolio
-statistics.
+What this is not: a claim of tradable alpha, a confirmatory test, a production-approved model,
+an independent validation, or a survey. The sample is one universe, one period, one cost model,
+and the hypotheses remain untested. The decision-rule results are conditional on this sample's
+joint distribution, not general laws of portfolio statistics.
 
 // ---------------------------------------------------------------------------
 // 2
+// ---------------------------------------------------------------------------
+
+= Model-risk validation framework
+
+The model under validation is `MR-001`: the seven constructions and the eight-gate rule that
+turns their comparison into a verdict. It is a **Tier 2** model in the repository's inventory:
+moderate materiality, research decision-support, human oversight, no capital allocation. The
+validation is a **self-validation**: the validator is the model owner, and no independent
+sign-off is recorded. That is a limitation of the evidence, not a detail of presentation.
+
+The frame covers six areas: model and use, conceptual soundness, data, implementation,
+outcomes and decision reliability, and governance and rating. It follows the structure of
+SR 11-7 [12] and PRA SS1/23 [13], and the Govern--Map--Measure--Manage functions of the
+NIST AI Risk Management Framework [14].
+The mapping is an alignment, not a compliance claim: a research artifact is not a regulated
+bank model, and no regulator has reviewed it.
+
+#figure(
+  block[
+    #set text(size: 8.6pt)
+    #table(
+      columns: (1.0fr, 2.7fr),
+      align: (left, left),
+      inset: (x: 5pt, y: 3.2pt),
+      table.hline(stroke: 0.8pt),
+      table.header([Dimension], [Question and evidence]),
+      table.hline(stroke: 0.4pt),
+      [*Model and use*], [`MR-001`: seven constructions and the eight-gate rule; Tier 2; research decision-support; no capital allocation],
+      [*Conceptual soundness*], [Single-factor comparison; rule fixed before the run; explicit assumptions. Residual: comparator selection and gate power],
+      [*Data*], [Hash-pinned snapshot; point-in-time eligibility, not point-in-time data; survivorship; vendor data not redistributed],
+      [*Implementation*], [Primal KKT certificate; no fallback; leakage suite. #n-rebalances method-rebalances, zero rejections; worst residual #sourced.kkt-worst against #sourced.kkt-bar],
+      [*Outcomes and decision reliability*], [Net excess Sharpe with intervals; return-half calibration; null calibration; power at the #fmt(gap-bar, 2) bar; comparator sensitivity; exact/bounded reproduction; the country replication does not replicate the treatment edge],
+      [*Governance and rating*], [Findings register; self-validation with no independent sign-off; monitoring specified but not exercised; *conditionally validated for research use; not approved for production*],
+      table.hline(stroke: 0.8pt),
+    ),
+  ],
+  caption: [The validation frame. The rating is a use restriction, not a grade: the implementation passes its certificate, while the decision procedure fails its power, comparator-stability, and independence tests.],
+) <tab-validation>
+
+The distinction between the implementation and the decision procedure is the paper's
+model-risk contribution. A certificate can show that a solver did what it was asked; it
+cannot show that the rule which consumes the solver's output produces a reliable decision.
+The validation opinion is therefore conditional even though the engineering evidence is
+strong. The full dossier, with the findings register, monitoring plan, and SHA-256 evidence
+manifest, is in `docs/model_risk/`; this paper reports the validation argument rather than
+the dossier's administrative detail.
+
+// ---------------------------------------------------------------------------
+// 3
 // ---------------------------------------------------------------------------
 
 = Design
@@ -400,7 +491,7 @@ What the registration did not fix, because it could not, is the order in which t
 layer and the test would run. @sec-failed is about that.
 
 // ---------------------------------------------------------------------------
-// 3
+// 4
 // ---------------------------------------------------------------------------
 
 = Results
@@ -412,7 +503,10 @@ sample-covariance, sample-mean optimiser that the project set out to critique, i
 baseline at #fmt(b3.point, 4). `M2` has the highest point
 estimate of any construction, #fmt(top.point, 4),
 an advantage of #fmt(max-gap, 3). That is below the #fmt(gap-bar, 2) bar. `M1` lands on `B3`:
-its advantage is #fmt(v1.gap, 3), which is to say none. The point estimate is a summary of
+its advantage is #fmt(v1.gap, 3), with a 90% interval
+[#fmt(paired.methods.M1.ci-low, 3), #fmt(paired.methods.M1.ci-high, 3)]. The point estimate is
+essentially zero; the interval is not precise enough to rule out a small effect. The point estimate
+is a summary of
 one historical path, not a forecast; the interval is the uncertainty around that summary,
 not a range of possible futures.
 
@@ -555,7 +649,10 @@ and puts the rule's success rate at the #fmt(gap-bar, 2) bar at #oc.bar-success 
 draws, with an 80%-power target gap of #fmt(oc.mde80, 2). The qualitative conclusion — the
 gate could not certify the bar the design was built around — survives; the 24% figure does
 not. The correction makes the gate look worse, not better, which is the direction an
-evaluation audit should be willing to go.
+evaluation audit should be willing to go. In model-risk terms, this is a validation finding
+about the rule's operating characteristics, not a performance finding about the strategy. It
+is why the validation opinion withholds production approval even though the implementation is
+certified.
 
 The paired comparison is a different test. Because each treatment is almost identical to
 the baseline, the difference is measured much more precisely: with
@@ -600,7 +697,9 @@ The deflated-Sharpe p-values answer "is this strategy's Sharpe greater than zero
 probabilistic Sharpe ratios answer "what is the probability that it exceeds the baseline".
 The two questions have different answers. A reader who takes p = #fmt(min-dsr, 4) as evidence
 of improvement has answered a question nobody asked. This is the sentence the project exists
-to make difficult to skip.
+to make difficult to skip. It is also the comparator-risk finding: the benchmark is the input
+the analyst chooses, and a selected maximum is not a calibrated benchmark. The validation
+treats that as a material residual risk, not a robustness footnote.
 
 == The comparator is a sample property, not a stable object
 
@@ -630,7 +729,10 @@ failure. The two overlap. The implementation used before this review resolved th
 the candidate's favour: a candidate that failed significance and materiality but passed the
 robustness gates was called PARTIAL. Under the explicit failure sentence it is FAILURE. Both
 readings are shown, because the ambiguity is part of the evidence; the registered verdicts are
-unchanged. The label is not a measurement, and this is what that sentence means in practice.
+unchanged. The label is not a measurement, and this is what that sentence means in practice. In
+validation terms, the comparator is a model input selected on the same data, and the table is
+the evidence that the verdict label is not stable. The failure is robust; the binding gate is
+not. That distinction belongs in the validation report, not in a footnote.
 
 #figure(
   block[
@@ -689,15 +791,19 @@ gate #pct(oc.bar-share, 1). The rule is not too permissive: its null size is zer
 #oc.reps draws. It is too demanding at the bar, and the gate that makes it so is the level
 PSR. The rule's 80%-power target gap is #fmt(oc.mde80, 2), not #fmt(gap-bar, 2).
 
-The earlier audit reported #pct(paired.methods.M2.psr-power, 0) power at the bar. That number
-is the independence approximation: it treats the candidate's Sharpe as varying independently
-around a fixed baseline. The pair actually run is almost the same portfolio, so the difference
-is much less noisy than either level; the same observed gap is *less* likely to cross
-#fmt(psr-bar, 2), and the gate's power at #fmt(gap-bar, 2) is lower than the approximation
-suggested, not higher. The approximation was not conservative in the direction that mattered.
-The zero at 0.20 is stable across block lengths 3, 6 and 12 and three bootstrap seeds (500
-draws each); the grid is in the companion sensitivity JSON. The correction does not rescue the
-treatments; it strengthens the claim that the rule could not certify its own bar.
+The registered PSR is a level test against the observed baseline Sharpe, fixed at
+#fmt(oc.psr-benchmark, 4); it required an observed gap of about
+#fmt(paired.methods.M2.psr-required, 3). The original note's analytic independence
+approximation gave #pct(paired.methods.M2.psr-power-analytic, 0) power at
+#fmt(gap-bar, 2); its separate simulation gave #pct(paired.methods.M2.psr-power, 0).
+The paired simulation here gives #pct(oc.bar-psr, 1) for the PSR gate and
+#oc.bar-success of #oc.reps for the full rule. All are far below 80%. An earlier version
+of this audit resampled the baseline Sharpe as the benchmark; that simulated a
+paired-benchmark PSR, not the registered level test, and its 0/4,000 result is withdrawn.
+The low-power conclusion survives; its magnitude does not. The low power at
+#fmt(gap-bar, 2) is stable across block lengths 3, 6 and 12 and three bootstrap seeds (500
+draws each); the grid is in the companion sensitivity JSON. The correction does not rescue
+the treatments; it strengthens the claim that the rule could not certify its own bar.
 
 #figure(
   table(
@@ -721,10 +827,11 @@ treatments; it strengthens the claim that the rule could not certify its own bar
     table.hline(stroke: 0.8pt),
   ),
   caption: [Operating characteristics of the registered rule for `M2` against `B3` under the paired design.
-    #oc.reps paired stationary-bootstrap draws per target; turnover and drawdown held at their
-    observed pass state; protocol §6.4 read against its explicit failure sentence. The rule's
-    80%-power target gap is #fmt(oc.mde80, 2). Exploratory and conditional on this sample's
-    joint distribution.],
+    #oc.reps paired stationary-bootstrap draws per target; the PSR benchmark is the observed
+    `B3` Sharpe, fixed at #fmt(oc.psr-benchmark, 4); the DSR column is against zero and is not a
+    comparison test; turnover and drawdown are held at their observed pass state; protocol §6.4
+    is read against its explicit failure sentence. The rule's 80%-power target gap is
+    #fmt(oc.mde80, 2). Exploratory and conditional on this sample's joint distribution.],
 ) <tab-oc>
 
 == The new sample: country ETFs, 2005--2026
@@ -734,14 +841,17 @@ different cross-section, I specified a second sample in a protocol dated 2026-11
 #country.n-assets current-listed iShares MSCI country ETFs, 2005-07 to 2026-06,
 #country.n-months months in #country.n-folds folds, the same seven methods, the same
 #fmt(gap-bar, 2) bar, and the corrected paired significance gate. The cross-section is not a
-random sample of countries: it is fourteen developed markets plus Hong Kong, Singapore,
-Mexico, Malaysia, Korea and Taiwan, with no Brazil, China, India, South Africa or Turkey.
+random sample of countries: it is fourteen developed markets, including Hong Kong and
+Singapore, plus Mexico, Malaysia, Korea and Taiwan — 18 in total — with no Brazil, China,
+India, South Africa or Turkey.
 It is a developed-market, single-issuer, coverage-selected list. The protocol file was
 created before the snapshot, but its final content was written after the results and both
 were committed together. The repository therefore cannot establish that the protocol was
 frozen before execution, so the sample is reported as an external replication, not a
-confirmatory test. The result is reported regardless of its direction. See
-`notes/audit_2026-11-08.md`. The methods, thresholds and bar were fixed on the first sample;
+confirmatory test. The country run also predates the eligibility correction and uses the
+original convention; a lag-1 diagnostic keeps `B1` as the best baseline and both treatments
+below it, but the published tables are the original run. The result is reported regardless
+of its direction. See `notes/audit_2026-11-08.md`. The methods, thresholds and bar were fixed on the first sample;
 the country sample replicates the *result*, not an independent design search. A treatment
 selected because it looked good in the first sample would not be validated by a second sample
 that reuses the same selection.
@@ -804,9 +914,11 @@ baseline's turnover. Both fail. @tab-country-gates reports the two candidates.
     candidates fail.],
 ) <tab-country-gates>
 
-The treatment advantage did not replicate. The identity of the best baseline changed, but not
-to a stable ranking: `B1` leads `B2` by #fmt(country.comparator.margin, 4), with a 90% paired
-interval [#fmt(country.comparator.low, 3), #fmt(country.comparator.high, 3)] and
+Both treatments are again below the selected baseline; this is consistent with no
+established advantage, not evidence that the first sample's estimate was zero. The identity
+of the best baseline changed, but not to a stable ranking: `B1` leads `B2` by
+#fmt(country.comparator.margin, 4), with a 90% paired interval
+[#fmt(country.comparator.low, 3), #fmt(country.comparator.high, 3)] and
 P(lead > 0) = #fmt(country.comparator.p-positive, 3). The sample does not establish that equal
 weight is reliably the best baseline. It establishes that the *selected* comparator moved, and
 that a treatment can beat sample MVO and still lose to equal weight. What replicated is
@@ -899,7 +1011,7 @@ tolerance and is reported as incomplete rather than tolerated. The test is repor
 repository note, not as a result of this paper.
 
 // ---------------------------------------------------------------------------
-// 4
+// 5
 // ---------------------------------------------------------------------------
 
 = The defences that did not do their job
@@ -915,6 +1027,11 @@ an ERC residual for the #n-months risk-parity constructions, and arithmetic for 
 Across the #n-rebalances method-rebalances: zero rejections, and a worst KKT residual of
 #sourced.kkt-worst against a #sourced.kkt-bar bar. And require significance,
 materiality and robustness together rather than any one of them.
+
+These four are **validation controls**, not performance commentary. The first controls
+blindness, the second controls leakage, the third controls numerical correctness, and the
+fourth controls the decision rule itself. A failure in any one is a model-risk event, and the
+validation report records it as a finding rather than a lesson.
 
 Two of the four held as designed: the numerics, and the conjunction as a rule — though the
 rule's power at the bar is the separate failure in @sec-oc. The first
@@ -963,7 +1080,7 @@ now exists (`tests/test_leakage_suite.py`); it was written after the hole, which
 sequence and the one the paper records.
 
 // ---------------------------------------------------------------------------
-// 5
+// 6
 // ---------------------------------------------------------------------------
 
 = Reproduction: what a check can prove
@@ -1007,7 +1124,9 @@ precision at which these numbers are reported.
 
 That split is this section's methodological claim, and it generalises beyond this project: a
 reproduction claim should be stated separately for the objects that cannot wobble and the
-objects that can. "It reproduces" is not one claim.
+objects that can. "It reproduces" is not one claim. It is also an operational-risk control: a
+claim that cannot be checked is a model-risk exposure, and a claim that is stronger than its
+check is a validation defect.
 
 == A check that can be seen refusing
 
@@ -1024,7 +1143,7 @@ ever disagreed with the published verdict, so the verdict-refusal path is demons
 synthetically and not on a genuine disagreement.
 
 // ---------------------------------------------------------------------------
-// 6
+// 7
 // ---------------------------------------------------------------------------
 
 = Limitations and what would change the verdict
@@ -1106,16 +1225,47 @@ reported rather than buried; it changes a gate, not the conclusion.
 H2.2. This is the binding limitation: the other limitations qualify a null, and this one says
 the null is not a test.
 
+*The validation.* The validation is a self-validation: the validator is the model owner, and
+no independent sign-off is recorded. The model is Tier 2 and conditionally validated for
+research use; production approval is withheld. The monitoring plan is specified but not
+exercised. These are model-risk limitations, not performance limitations: a better backtest
+cannot repair them.
+
 What would change the verdict: a confirmatory replication on a sample that was not used to
 derive the correction, registered before the data exist, with the same rule and the same bar;
-a wider universe; and a cost model with impact. The country-ETF sample is an external
+a wider universe; a cost model with impact; a completed independent validation; and a decision
+rule with demonstrated power at its materiality bar. The country-ETF sample is an external
 replication; it did not change the treatment conclusion. The cap sweep has been run and is reported above: it does not rescue
 shrinkage, and the mean treatment's cap-conditional gain remains below the bar. An effect at or above the
 bar, with an interval that excludes the baseline, would also do it — and would be the outcome
 the design was built to detect.
 
 // ---------------------------------------------------------------------------
-// 7
+// 8
+// ---------------------------------------------------------------------------
+
+= Conclusion: a validation opinion, not a strategy verdict
+
+The object of this paper is the decision procedure, not the portfolio. The portfolio
+comparison is the instrument that makes the procedure concrete; the result is a validation
+opinion. The implementation passes its certificate, the leakage tests, and the reproduction
+split. The decision rule does not: it is far below 80% power at its own materiality bar, its
+comparator is selected on the same data and is unstable, and the confirmatory slot is empty.
+The model is therefore conditionally validated for research use and not approved for production.
+
+That opinion is the contribution to model-risk practice. It shows a validation that separates
+engineering correctness from decision reliability, measures a rule's operating characteristics
+instead of assuming them, reports a comparator's instability instead of choosing a benchmark by
+hand, and states a reproduction claim at the strength its check actually has. It also shows the
+limit of a self-validation: independence is a missing control, not a rhetorical hedge.
+
+The empirical result is a null, but the validation result is not "nothing happened." The gate
+could not see the effect it was built for; the comparator was a sample property; the
+reproduction claim was wrong twice. Those are model-risk findings, and they are why the paper
+is about the decision behind the ranking.
+
+// ---------------------------------------------------------------------------
+// 9
 // ---------------------------------------------------------------------------
 
 = Reproducing this paper
@@ -1149,6 +1299,7 @@ If the verifier reports anything other than those two outcomes, that is the inte
 
 #heading(numbering: none)[References]
 
+#set text(size: 9pt)
 #set enum(numbering: n => "[" + str(n) + "]")
 #set par(hanging-indent: 1.4em)
 
@@ -1186,6 +1337,16 @@ If the verifier reports anything other than those two outcomes, that is the inte
 + Hansen, P. R. (2005). A test for superior predictive ability. _Journal of Business and
   Economic Statistics_, 23(4), 365--380.
 
++ Board of Governors of the Federal Reserve System and Office of the Comptroller of the
+  Currency (2011). _Supervisory Guidance on Model Risk Management_. SR Letter 11-7 / OCC
+  Bulletin 2011-12.
+
++ Prudential Regulation Authority (2023). _Model Risk Management Principles for Banks_.
+  Supervisory Statement SS1/23. Effective 2024.
+
++ National Institute of Standards and Technology (2023). _Artificial Intelligence Risk
+  Management Framework (AI RMF 1.0)_. NIST AI 100-1.
+
 #pagebreak()
 #heading(numbering: none)[Appendix A. Claim ledger]
 <app-claims>
@@ -1197,7 +1358,8 @@ The table states the strongest reading the evidence supports, not the most favou
 It is meant to be read before the abstract. `Measured` means computed on this sample and
 internally verified; `Decision` means the output of a frozen rule, not a hypothesis test;
 `Post-hoc` means computed after the result was seen; `Not claimed` means outside the
-paper's scope.
+paper's scope. `Validation opinion` means the output of the model-risk rating rule, not a
+hypothesis test; `self-validation` means the validator is the model owner.
 
 #figure(
   block[
@@ -1223,19 +1385,21 @@ paper's scope.
          #linebreak()
          *Changes if:* a different registered rule, denominator, or sample. The verdict is
          the rule's output, not a test of H2.1/H2.2.],
-      [The registered level gate could not detect the #fmt(gap-bar, 2) bar it was built
-       around.],
+      [The registered level gate is far below 80% power at the #fmt(gap-bar, 2) bar it
+       was built around.],
         [Post-hoc, conditional on this sample],
         [Required observed gap #fmt(paired.methods.M1.psr-required, 3) and
-         #fmt(paired.methods.M2.psr-required, 3). Under the independence approximation the
-         80% MDE was #fmt(paired.methods.M1.psr-mde, 2) and
-         #fmt(paired.methods.M2.psr-mde, 2), and power at the bar was
-         #pct(paired.methods.M1.psr-power, 0) and #pct(paired.methods.M2.psr-power, 0).
-         Under the paired design the rule returns SUCCESS in #oc.bar-success of #oc.reps
-         draws at the bar for `M2` against `B3`, and its 80%-power target gap is
-         #fmt(oc.mde80, 2). #linebreak()
-         *Changes if:* a different test (the paired comparison), a longer sample, or a
-         lower bar.],
+         #fmt(paired.methods.M2.psr-required, 3). The original note's analytic
+         independence approximation gave 80% MDE #fmt(paired.methods.M1.psr-mde, 2) and
+         #fmt(paired.methods.M2.psr-mde, 2), and power #pct(paired.methods.M1.psr-power-analytic, 0)
+         and #pct(paired.methods.M2.psr-power-analytic, 0); its separate simulated gate
+         power was #pct(paired.methods.M1.psr-power, 0) and
+         #pct(paired.methods.M2.psr-power, 0). Under the paired design with the benchmark
+         fixed at the observed `B3` Sharpe, the full rule returns SUCCESS in
+         #oc.bar-success of #oc.reps draws at the bar for `M2`, the PSR gate passes
+         #pct(oc.bar-psr, 1), and 80% power needs #fmt(oc.mde80, 2). An earlier
+         0/4,000 result used a resampled benchmark and is withdrawn. #linebreak()
+         *Changes if:* a different test, a longer sample, or a lower bar.],
       [A post-hoc paired reading puts the leading treatment near, but below, the bar.],
         [Post-hoc, exploratory],
         [`M2` #fmt(paired.methods.M2.delta, 3)
@@ -1284,6 +1448,16 @@ paper's scope.
          (BLAS and solver); a synthetic refusal demonstration. #linebreak()
          *Changes if:* a genuine verdict disagreement appears. That path is demonstrated,
          not encountered.],
+      [The model is conditionally validated for research use; not approved for production.],
+        [Validation opinion, self-validation],
+        [The implementation is certified (zero rejections; worst KKT residual
+         #sourced.kkt-worst against #sourced.kkt-bar), but the rule returns SUCCESS in
+         #oc.bar-success of #oc.reps paired draws at the #fmt(gap-bar, 2) bar; the comparator
+         margin is #fmt(comparator-sensitivity.margin, 4)
+         [#fmt(comparator-sensitivity.low, 3), #fmt(comparator-sensitivity.high, 3)]; no
+         confirmatory test exists; no independent sign-off is recorded. #linebreak()
+         *Changes if:* an independent validation, a powered gate at the bar, and a new blind
+         sample.],
       [A tradable alpha, or a general claim that robust methods do not work.],
         [Not claimed],
         [One universe, one period, flat costs, no live system, no capacity model.

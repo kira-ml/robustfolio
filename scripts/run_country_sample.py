@@ -21,6 +21,7 @@ import json
 import math
 import subprocess
 import sys
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -85,8 +86,26 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--snapshot", default=None)
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "country_sample")
+    parser.add_argument(
+        "--eligibility-lag",
+        type=int,
+        default=0,
+        help=(
+            "0 reproduces the committed 2026-11-05 tables (the original "
+            "convention); 1 applies the later eligibility correction as a diagnostic"
+        ),
+    )
     parser.add_argument("--reps", type=int, default=2000)
     args = parser.parse_args(argv)
+
+    if args.eligibility_lag == 0:
+        warnings.warn(
+            "the committed country tables use the pre-correction eligibility "
+            "convention (filters at t, not t-1); pass --eligibility-lag 1 for the "
+            "corrected diagnostic",
+            RuntimeWarning,
+            stacklevel=2,
+        )
 
     snapshot_id = args.snapshot or _find_snapshot()
     snapshot = data.load_snapshot(snapshot_id)
@@ -95,10 +114,17 @@ def main(argv: list[str] | None = None) -> int:
     print(f"snapshot: {snapshot_id}")
     print(f"window  : {START.date()} .. {END.date()}")
     print(f"tickers : {snapshot.monthly_total_returns().shape[1]}")
+    print(f"eligibility lag: {args.eligibility_lag} month(s)")
 
     results: dict[str, backtest.BacktestResult] = {}
     for method in backtest.METHOD_IDS:
-        result = backtest.run_method(snapshot, method, start=START, end=END)
+        result = backtest.run_method(
+            snapshot,
+            method,
+            start=START,
+            end=END,
+            eligibility_lag_months=args.eligibility_lag,
+        )
         results[method] = result
         print(
             f"  {method}: {len(result.weights)} rebalances, "

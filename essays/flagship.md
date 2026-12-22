@@ -222,8 +222,10 @@ baseline at ρ = 0.9845 and 0.9856. The paired test gives `M2` +0.064 [−0.012,
 [−0.096, +0.081]. `M2` is plausibly a little better, but the 90% interval includes zero, and both are far
 below the 0.20 bar. The effect is **small**, not absent; the interval's upper bound is below the
 0.20 bar, but the run is exploratory, so that is descriptive, not a confirmatory exclusion. (The
-registered level PSR gate is much less powerful: under the paired design it returns SUCCESS in 0 of
-4,000 draws at 0.20; the correction is in `notes/paired_inference_2026-11-04.md`.)
+registered level PSR gate is much less powerful: with the benchmark fixed at the observed `B3`
+Sharpe, the full rule returns SUCCESS in 332 of 4,000 draws (8.3%) at 0.20 and needs about 0.75
+for 80% power; an earlier 0/4,000 result used a resampled benchmark and is withdrawn. The
+correction is in `notes/paired_inference_2026-11-04.md` and `docs/REDTEAM_2026-12-08.md`.)
 
 The diagnostics explain why, and I will label this as what it is: a hypothesis, not a result. Eighteen
 assets, but an effective number of independent bets of only about 3 to 5 — measured by participation

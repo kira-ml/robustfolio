@@ -361,6 +361,7 @@ def paired_module(payload: dict) -> str:
             f"      psr-required: {_num(row['psr_required_delta'])},",
             f"      psr-mde: {_num(row['psr_mde_80'])},",
             f"      psr-power: {_num(row['psr_power_at_bar_simulated'])},",
+            f"      psr-power-analytic: {_num(row['psr_power_at_bar'])},",
             f"      candidate-sr: {_num(row['candidate_net_sharpe'])},",
             f"      baseline-sr: {_num(row['baseline_net_sharpe'])},",
             f"      dsr: (n1: {_num(dsr['1'])}, n2: {_num(dsr['2'])}, n7: {_num(dsr['7'])}),",
@@ -548,10 +549,13 @@ def reliability_module(oc: dict, comparator: dict) -> str:
         f"  bar-gap: {_num(bar_row['gap_pass'])},",
         f"  bar-folds: {_num(bar_row['folds_pass'])},",
         f"  bar-share: {_num(bar_row['share_pass'])},",
+        f"  psr-benchmark: {_num(oc['psr_benchmark'])},",
         f"  mde80: {_num(oc['mde80']) if oc.get('mde80') is not None else 'float.nan'},",
         "  points: (",
     ]
-    for row in oc["targets"]:
+    # The printed table stops at 0.60 to keep the page count stable; the
+    # 80%-power target is computed from the full grid, including 0.70 and 0.80.
+    for row in (row for row in oc["targets"] if row["target_gap"] <= 0.60):
         lines += [
             "    (",
             f"      target: {_num(row['target_gap'])},",

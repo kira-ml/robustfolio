@@ -1,28 +1,38 @@
 cff-version: 1.2.0
 message: "If you use this software or the benchmark, please cite it using the metadata below."
 type: software
-title: "robustfolio: a pre-registered portfolio evaluation benchmark"
+title: "robustfolio: model-risk validation and decision reliability for financial ML"
 abstract: >-
-  A pre-registered evaluation benchmark for portfolio construction, with a
-  published power audit and an out-of-sample replication. Seven constructions
-  on 18 US ETFs over 168 out-of-sample months, plus a pre-specified
+  A worked model-risk validation of a pre-registered portfolio-construction
+  benchmark, with a decision-reliability audit and an external replication.
+  Seven constructions on 18 US ETFs over 168 out-of-sample months, plus a
   country-ETF external replication (protocol dated 2026-11-05; freeze not
-  independently verified). The contribution is the evaluation: walk-forward
-  validation, leakage tests, power analysis, numerical certification, and a
-  reproduction check that compares decisions exactly and measurements within a
-  documented bound. The code and documentation are MIT-licensed. The third-party
-  market-data snapshots used to compute the results are not included and are not
-  redistributed; exact end-to-end reproduction requires independently obtained
-  data.
+  independently verified). The validation dossier records model MR-001 at Tier 2
+  and rates it conditionally validated for research use, not approved for
+  production: the numerical implementation passes its KKT certificate and
+  leakage suite, but the eight-gate decision rule returns SUCCESS in only 332
+  of 4,000 paired draws (8.3%) at its own 0.20 materiality bar and needs about
+  a 0.75 gap for 80% power, the comparator is selected on the same data, and
+  no confirmatory test exists. The contribution is the
+  validation apparatus: walk-forward evaluation, power analysis, numerical
+  certification, a reproduction check that compares decisions exactly and
+  measurements within a documented bound, and a use-restricted validation
+  opinion. The code and documentation are MIT-licensed. The third-party market
+  data are not included and are not redistributed; exact end-to-end reproduction
+  requires independently obtained data.
 authors:
   - family-names: "Talingting"
     given-names: "Ken Ira Lacson"
-version: "1.2.0"
-date-released: "2026-11-22"
+version: "1.3.0"
+date-released: "2026-12-08"
 license: MIT
 repository-code: "https://github.com/kira-ml/robustfolio"
 url: "https://github.com/kira-ml/robustfolio"
 keywords:
+  - model risk
+  - model validation
+  - decision reliability
+  - financial machine learning
   - portfolio construction
   - evaluation
   - pre-registration

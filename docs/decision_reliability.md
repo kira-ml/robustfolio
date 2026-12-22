@@ -1,8 +1,8 @@
 # Decision Reliability for Financial ML
 
-**Version:** 1.0
+**Version:** 1.1
 **Status:** Active
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-12-08
 **Role:** The project's framing document. It defines the object of study and the
 questions an evaluation must answer. It does not change a frozen threshold; the
 protocol remains the authority on the rule.
@@ -82,10 +82,13 @@ repository, and the instance is recorded rather than smoothed over.
    at the 31st percentile. The gate fails because the edge is small, not because
    the edge is concentrated.
 2. **Power laundering.** An analytic power calculation can flatter a test by
-   assuming independence the design does not have. The registered PSR gate was
-   reported at 24% power at 0.20 under an independence approximation; under the
-   paired design actually run, the same gate's power at 0.20 is effectively zero.
-   The qualitative conclusion survives; the number does not.
+   assuming independence the design does not have. The registered PSR gate's
+   analytic independence approximation is about 15% power at 0.20; a separate
+   simulation gave 24%. The fixed-benchmark paired simulation gives 8.3% full-rule
+   success at the bar and needs about 0.75 for 80% power. An earlier paired
+   simulation used a resampled benchmark, not the registered fixed benchmark, and
+   its 0/4,000 result was withdrawn (F40). The qualitative conclusion survives;
+   the exact figures do not.
 3. **Comparator shopping.** "Best baseline" is a mechanical rule, but the
    identity of the winner is an output. If the top two baselines are separated by
    0.005 with an interval that includes zero, the verdict is conditional on a
@@ -134,3 +137,21 @@ The one-page operational checklist is [`evaluation-checklist.md`](evaluation-che
 The protocol is [`evaluation_protocol.md`](evaluation_protocol.md). The claims
 policy is [`results_reporting_and_claims_policy.md`](results_reporting_and_claims_policy.md).
 Where this document and a frozen contract disagree, the contract wins.
+
+## 7. From decision reliability to model-risk validation
+
+The five questions in §2 are the core of a model validation, but a validation
+also has to answer the governance questions: what is the model, how material is
+it, is the evidence independent, what findings remain, what is the rating, and
+what monitoring is required.
+
+Those questions are answered in the model-risk validation dossier for `MR-001`:
+[`model_risk/README.md`](model_risk/README.md). The dossier records the model at
+Tier 2, rates it **conditionally validated for research use; not approved for
+production**, and links each finding to the evidence. It does not change a
+frozen threshold or upgrade an exploratory result.
+
+The relationship is deliberate. Decision reliability is the **methodological
+standard**; model-risk validation is the **governance container**. A model can
+be reproducible and still not decision-reliable; a validation can be complete
+and still withhold production approval. Both distinctions are load-bearing.

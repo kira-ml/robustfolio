@@ -64,6 +64,13 @@ jobs:
       - name: Tests
         run: python -m pytest -q
 
+      - name: Backtest-audit toolkit tests
+        # tools/backtest-audit is its own distribution with its own tests.
+        # Without this step nothing in CI installs or runs it.
+        run: |
+          python -m pip install -e ./tools/backtest-audit --no-deps
+          python -m pytest tools/backtest-audit/tests -q
+
       - name: Synthetic end-to-end pipeline
         # No vendor data, no network: the real harness and report path on a
         # deterministic synthetic panel. This is a demonstration, not a

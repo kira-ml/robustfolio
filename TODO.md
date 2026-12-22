@@ -4,6 +4,12 @@
 **Status:** Working checklist. Not a governance document, not a contract.
 **Authority:** decisions live in [`docs/decision_log.md`](docs/decision_log.md). The old `TODO.md` was retired into its Appendix B; this file is the execution view of the current plan, not a revival of that ledger.
 
+> **2026-12-08 update.** The model-risk validation dossier (DEC-20261208-046) is added:
+> [`docs/model_risk/`](docs/model_risk/README.md). It interprets existing evidence,
+> records `MR-001` as Tier 2, and rates it conditionally validated for research use;
+> **not approved for production**. It adds no method, dataset, or experiment. The
+> non-goals below remain in force.
+
 **Current constraint:** claim integrity and external review under a **no-redistribution** data policy. The country sample is a pre-specified external replication, not a confirmatory test; the DOI draft is private. The snapshot cannot be a public release asset: the Yahoo and FRED terms do not permit it (DEC-20261106-042).
 
 **State at this update**
@@ -70,7 +76,7 @@
 - [x] **Evaluation checklist** — eight questions any portfolio backtest should answer.
   - One page, public: [`docs/evaluation-checklist.md`](docs/evaluation-checklist.md), linked from the README.
 - [x] **Reviewer's guide** — what to check, in what order, and what would falsify each claim: [`docs/reviewers-guide.md`](docs/reviewers-guide.md).
-- [ ] **Technical note 1** — the power audit: 0.478 observed / 0.72 true / 24% power at 0.20.
+- [ ] **Technical note 1** — the power audit: 0.478 observed / 0.75 true / 8.3% full-rule success at 0.20 (F40).
   - Done when: published as a note or a post.
 - [ ] **Next LinkedIn post** — the checklist card, not a summary of the same result.
   - Timing: 5–7 days after the carousel, or when its impressions plateau.
@@ -139,3 +145,4 @@
 | 2026-11-07 | Verifier mutation tests | Every exact field, method order, ranking, baseline, notice, gate, flag, and verdict has a mutation that must fail; 287 passed, 1 skipped |
 | 2026-11-07 | Cross-project link and synthesis | Epistemic DRO linked from the README; synthesis drafted and linked from both projects; CI #42–#45 green |
 | 2026-11-12 | Carousel 7-day numbers | Pending |
+| 2026-12-08 | Model-risk validation dossier | Added `docs/model_risk/`, `src/robustfolio/model_risk.py`, dossier builder, and tests; rating conditionally validated for research use, not approved for production; no measured number changed (DEC-20261208-046) |

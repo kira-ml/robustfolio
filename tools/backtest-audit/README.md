@@ -22,7 +22,9 @@ reported. This package makes those failure modes explicit and cheap to check.
 
 It is extracted from two research projects where the discipline caught real
 problems, including a significance gate that could not detect the effect it was
-built to adjudicate.
+built to adjudicate. The parent project's [model-risk validation dossier](../../docs/model_risk/README.md)
+shows the same questions applied as a formal validation: inventory, tiering,
+findings, rating, and monitoring.
 
 ## Install
 

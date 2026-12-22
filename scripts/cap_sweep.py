@@ -38,7 +38,10 @@ import paired_inference as paired  # noqa: E402
 
 CAPS = (0.20, 0.30, 0.40, 1.00)
 METHODS = ("B1", "B2", "B3", "B4", "B5", "M1", "M2")
-PUBLISHED = ROOT / "docs" / "published-run" / "outcomes.csv"
+#: The corrected run is the primary published record. The pre-correction table
+#: remains as the audit record; this sweep must match the table it is compared to.
+PUBLISHED = ROOT / "docs" / "published-run-lagged" / "outcomes.csv"
+DEFAULT_SNAPSHOT = "yahoo-usetf-2007-01-01_2026-09-30-2026-10-17-2ad06139"
 HEADLINE_BPS = 10
 
 
@@ -54,13 +57,23 @@ def _sharpe(excess: pd.Series) -> float:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--out", type=Path, default=ROOT / "results" / "cap_sweep")
+    parser.add_argument("--snapshot", default=DEFAULT_SNAPSHOT)
+    parser.add_argument(
+        "--eligibility-lag",
+        type=int,
+        default=1,
+        help="1 for the corrected published run (default); 0 for the pre-correction record",
+    )
     parser.add_argument("--reps", type=int, default=2000)
     args = parser.parse_args(argv)
 
-    snapshot = data.load_snapshot(data.list_snapshots()[0])
+    snapshot = data.load_snapshot(args.snapshot)
     returns = snapshot.monthly_total_returns()
     rf = snapshot.rf_monthly()
     published = pd.read_csv(PUBLISHED, index_col=0)
+
+    def eligible(t):
+        return snapshot.eligible(t, lag_months=args.eligibility_lag)
 
     rows: list[dict] = []
     for cap in CAPS:
@@ -68,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         for method in METHODS:
             try:
                 result = backtest.run_harness(
-                    returns, snapshot.eligible, method=method, max_weight=cap
+                    returns, eligible, method=method, max_weight=cap
                 )
             except SolverFailure as exc:
                 print(f"cap {cap:.2f} {method}: SOLVER FAILURE - {exc}")
@@ -167,9 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     frame.to_csv(args.out / "cap_sweep.csv", index=False)
     records = (
-        frame.astype(object)
-        .where(pd.notna(frame), None)
-        .to_dict(orient="records")
+        frame.astype(object).where(pd.notna(frame), None).to_dict(orient="records")
     )
     (args.out / "cap_sweep.json").write_text(
         json.dumps(records, indent=2, allow_nan=False), encoding="utf-8"
@@ -177,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # Validity check: the frozen 0.30 arm must reproduce the published metrics.
     for method in ("B3", "M1", "M2"):
-        got = frame[(frame.w_max == 0.30) & (frame.method == method)]["net_sharpe"].iloc[0]
+        got = frame[(frame.w_max == 0.30) & (frame.method == method)][
+            "net_sharpe"
+        ].iloc[0]
         want = float(published.loc[method, "net_sharpe"])
         if abs(got - want) > 1e-9:
             print(

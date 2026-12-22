@@ -1,5 +1,13 @@
 # Published run — `outcomes.csv`, `decisions.csv`, and the exploratory corrections
 
+> **Correction 2026-12-08 (F40).** The PSR power claim in the 2026-11-29 banner
+> below is itself withdrawn. The **0/4,000** and **0.57** figures used a
+> resampled baseline Sharpe as the benchmark, so they simulated a paired-benchmark
+> PSR, not the registered fixed-benchmark level test. The corrected simulation
+> gives **332/4,000** full-rule successes (**8.3%**) at 0.20, a PSR pass rate of
+> **17.7%**, and an 80%-power target gap of **0.75**. See
+> [`../published-run-lagged/gate_operating_characteristics.md`](../published-run-lagged/gate_operating_characteristics.md).
+
 > **Historical record (2026-11-29).** The paper now builds from
 > `docs/published-run-lagged/`, the corrected eligibility run (membership at `t`,
 > filters at `t−1`). This directory is retained unchanged as the pre-correction

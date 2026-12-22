@@ -1,0 +1,622 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-08",
+  "evidence_complete": true,
+  "model": {
+    "id": "MR-001",
+    "name": "robustfolio portfolio-construction model family",
+    "version": "1.3.0",
+    "owner": "Ken Ira Lacson Talingting",
+    "validator": "Ken Ira Lacson Talingting (self-validation; no independent sign-off recorded)",
+    "independent_validation": false,
+    "production_use": false,
+    "use": "Research and decision-support: compare seven portfolio-construction methods under a frozen walk-forward protocol and return a mechanical FAILURE/PARTIAL/SUCCESS verdict. Not a live trading system and not an input to capital allocation.",
+    "boundary": "18 US-listed ETFs, point-in-time eligibility (not survivorship-free), 168 out-of-sample months (2012-06 to 2026-05), monthly rebalance, long-only, fully invested, 30% cap, flat 10 bps headline cost, no market impact, no taxes, no capacity model.",
+    "protocol_version": "2.4",
+    "spec_version": "1.1"
+  },
+  "tiering": {
+    "decision_materiality": 3,
+    "autonomy": 2,
+    "complexity": 3,
+    "data_dependence": 3,
+    "uncertainty": 4,
+    "regulatory_exposure": 2
+  },
+  "declared_rating": "approved_with_conditions",
+  "rating_statement": "Conditionally validated for research use; not approved for production.",
+  "conditions": [
+    "Restrict use to the documented research question: compare portfolio-construction methods under the frozen protocol. Do not use the model for capital allocation, client advice, or a production decision.",
+    "Do not describe any result as confirmatory. The registered test was executed without blindness (F26); the hypotheses are untested, not falsified.",
+    "Quote the decision-rule power and comparator limitations with every verdict: 332/4,000 full-rule successes (8.3%) at the 0.20 bar, an 80%-power target gap of 0.75, a PSR pass rate of 17.7%, and a comparator selected on the same data.",
+    "Commission and record an independent validation before any production use. The current validation is a self-validation.",
+    "Before promotion, obtain a new blind sample, pre-register the comparator or use a max-test, and demonstrate power at the materiality bar.",
+    "Do not redistribute the vendor snapshot. A third party needs independently licensed data; decisions can be compared exactly only when an archive is supplied.",
+    "Re-run the dossier builder and re-rate the model on any change of model, data, use, or tier."
+  ],
+  "findings": [
+    {
+      "id": "VR-01",
+      "title": "Confirmatory blindness was lost when the report generator was validated",
+      "category": "evaluation",
+      "severity": "critical",
+      "status": "accepted",
+      "finding_ref": "F26",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/decision_reliability.md",
+        "docs/results_reporting_and_claims_policy.md"
+      ],
+      "residual_risk": "No confirmatory test exists. All results are exploratory; the hypotheses are untested, not falsified.",
+      "remediation": "The test was re-designated EXECUTED (NON-CONFIRMATORY). A new blind sample is required before any confirmatory claim."
+    },
+    {
+      "id": "VR-02",
+      "title": "The registered significance gate is far below 80% power at its own materiality bar",
+      "category": "evaluation",
+      "severity": "high",
+      "status": "open",
+      "finding_ref": "F40 (correcting F37)",
+      "evidence": [
+        "docs/published-run-lagged/gate_operating_characteristics.md",
+        "scripts/gate_operating_characteristics.py",
+        "tests/test_decision_reliability.py"
+      ],
+      "residual_risk": "At a true 0.20 gap the full rule returns SUCCESS in 332 of 4,000 paired draws (8.3%); the PSR gate passes 17.7% of the time; 80% power needs about 0.75. An earlier 0/4,000 result used a resampled benchmark and is withdrawn. A null from this gate is weak evidence of absence.",
+      "remediation": "Re-design the gate or pre-register a paired test with power at the materiality bar before any confirmatory use."
+    },
+    {
+      "id": "VR-03",
+      "title": "The comparator is selected on the same data it is used to beat",
+      "category": "evaluation",
+      "severity": "high",
+      "status": "open",
+      "finding_ref": "F38",
+      "evidence": [
+        "docs/published-run-lagged/comparator_sensitivity.md",
+        "scripts/comparator_sensitivity.py",
+        "tests/test_decision_reliability.py"
+      ],
+      "residual_risk": "The selected maximum is not a calibrated benchmark. The verdict label is comparator-dependent, although no comparator yields SUCCESS.",
+      "remediation": "Pre-register the comparator or use a max-test (Reality Check or SPA) in a future registration."
+    },
+    {
+      "id": "VR-04",
+      "title": "The verdict taxonomy was implemented permissively before review",
+      "category": "governance",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F35",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/results_reporting_and_claims_policy.md",
+        "src/robustfolio/report.py"
+      ],
+      "residual_risk": "None after correction; the registered M1 and M2 verdicts against B3 are unchanged.",
+      "remediation": "The explicit failure sentence governs; all eight combinations are pinned by tests."
+    },
+    {
+      "id": "VR-05",
+      "title": "The reproduction claim was broader than the mechanism",
+      "category": "reproducibility",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F33/F34",
+      "evidence": [
+        "README.md",
+        "docs/published-run-lagged/README.md",
+        "scripts/verify_release.py",
+        "tests/test_release_verification.py"
+      ],
+      "residual_risk": "Measurements are platform-bounded. Decisions are exact when an archive is supplied; the observed difference is printed on every run.",
+      "remediation": "Split the claim: decisions exact, measurements within 1e-9, observed difference printed."
+    },
+    {
+      "id": "VR-06",
+      "title": "The certification script certified a different optimisation problem",
+      "category": "implementation",
+      "severity": "critical",
+      "status": "closed",
+      "finding_ref": "F23",
+      "evidence": [
+        "docs/decision_log.md",
+        "scripts/certify_engine.py",
+        "src/robustfolio/backtest.py"
+      ],
+      "residual_risk": "None after correction; certification now drives the production harness.",
+      "remediation": "Certification calls backtest.run_method and asserts the frozen structure (168 rebalances, 14 folds)."
+    },
+    {
+      "id": "VR-07",
+      "title": "The KKT certificate rejected optimal solutions and missed a solver path",
+      "category": "implementation",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F20/F21",
+      "evidence": [
+        "docs/decision_log.md",
+        "src/robustfolio/optimize.py",
+        "scripts/certify_engine.py"
+      ],
+      "residual_risk": "None after correction; worst KKT residual is 1.49e-11 against a 1e-7 acceptance tolerance.",
+      "remediation": "Exact interval formulation for the sum multiplier; the redundant non-negativity bound was removed; the run was re-certified."
+    },
+    {
+      "id": "VR-08",
+      "title": "Risk-parity rebalances bypassed the acceptance check",
+      "category": "implementation",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F22",
+      "evidence": [
+        "docs/decision_log.md",
+        "src/robustfolio/optimize.py",
+        "tests/test_conformance.py"
+      ],
+      "residual_risk": "None after correction; all 168 B2 rebalances are certified.",
+      "remediation": "The acceptance check is called on both the capped and uncapped risk-parity branches."
+    },
+    {
+      "id": "VR-09",
+      "title": "Estimator results depended on the pandas frame memory layout",
+      "category": "implementation",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F19",
+      "evidence": [
+        "docs/decision_log.md",
+        "src/robustfolio/estimators.py",
+        "tests/test_leakage_suite.py"
+      ],
+      "residual_risk": "None after correction; a contiguity guarantee and determinism test pin the result.",
+      "remediation": "Estimators return np.ascontiguousarray before the reduction."
+    },
+    {
+      "id": "VR-10",
+      "title": "The first comparison was not like-for-like",
+      "category": "conceptual",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F1/F2/F3/F4",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/model_and_method_spec.md",
+        "tests/test_conformance.py"
+      ],
+      "residual_risk": "None for the frozen run; Phase 1 remains exploratory and is not used for a finding.",
+      "remediation": "Uniform cap, full baseline set, frozen parameters, and single-factor treatment variants."
+    },
+    {
+      "id": "VR-11",
+      "title": "The data contract was initially unsatisfied",
+      "category": "data",
+      "severity": "critical",
+      "status": "closed",
+      "finding_ref": "F8",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/data_licenses.md",
+        "tests/test_leakage_suite.py"
+      ],
+      "residual_risk": "The snapshot is a 2026 vendor history, not point-in-time data; survivorship remains. The vendor data are not redistributed.",
+      "remediation": "Immutable hash-pinned snapshot; raw prices plus corporate actions; point-in-time eligibility; leakage suite."
+    },
+    {
+      "id": "VR-12",
+      "title": "The leakage suite tested estimator truncation but not the harness timestamp",
+      "category": "data",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "DEC-20261129-045 eligibility correction",
+      "evidence": [
+        "README.md",
+        "docs/published-run-lagged/README.md",
+        "tests/test_leakage_suite.py"
+      ],
+      "residual_risk": "The suite now tests the harness timestamp. The underlying prices remain a revised vendor history.",
+      "remediation": "Membership at t, filters at t-1; corrected run; regression test."
+    },
+    {
+      "id": "VR-13",
+      "title": "Calibration is implemented for returns only",
+      "category": "model",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "F24",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/results_reporting_and_claims_policy.md",
+        "src/robustfolio/report.py"
+      ],
+      "residual_risk": "Volatility calibration is not measured; no coverage claim is made for it.",
+      "remediation": "The return-half reading is stated. A future spec revision must define the volatility object before implementing it."
+    },
+    {
+      "id": "VR-14",
+      "title": "The advantage metric is not pinned by the protocol",
+      "category": "evaluation",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F25",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/results_reporting_and_claims_policy.md",
+        "docs/published-run-lagged/comparator_sensitivity.md"
+      ],
+      "residual_risk": "The errant reading is corrected; the registered verdict is overdetermined by the PSR and gap gates.",
+      "remediation": "The claims policy records the reading and the erratum."
+    },
+    {
+      "id": "VR-15",
+      "title": "Verifier bugs rejected valid snapshots and misread exact tables",
+      "category": "reproducibility",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F27/F28",
+      "evidence": [
+        "docs/decision_log.md",
+        "scripts/verify_release.py",
+        "tests/test_release_verification.py"
+      ],
+      "residual_risk": "None after correction; the bundle-file distinction and round-trip parser are pinned by tests.",
+      "remediation": "Separate SNAPSHOT_FILES and BUNDLE_FILES; use float_precision='round_trip'."
+    },
+    {
+      "id": "VR-16",
+      "title": "The eligible universe changes over the sample",
+      "category": "data",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "F12",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/model_and_method_spec.md",
+        "notes/pit_universe_2026-10-17.md"
+      ],
+      "residual_risk": "The eligible set is 18 until 2021-11 and 17 thereafter; the change is disclosed and costed.",
+      "remediation": "Report the per-month eligible count with every run; no silent fill."
+    },
+    {
+      "id": "VR-17",
+      "title": "Ledoit-Wolf and sample covariance use different degrees of freedom",
+      "category": "model",
+      "severity": "low",
+      "status": "accepted",
+      "finding_ref": "F16",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/model_and_method_spec.md",
+        "src/robustfolio/estimators.py"
+      ],
+      "residual_risk": "M1 differs from B3 by shrinkage and a 1.7% scale factor; the confound is disclosed.",
+      "remediation": "Documented rather than silently rescaled; a future spec revision may align the base covariance."
+    },
+    {
+      "id": "VR-18",
+      "title": "The solver tolerance and duality-gap clauses were mutually inconsistent",
+      "category": "implementation",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F17",
+      "evidence": [
+        "docs/decision_log.md",
+        "src/robustfolio/config.py",
+        "src/robustfolio/optimize.py"
+      ],
+      "residual_risk": "None after resolution; the primal-only KKT residual replaces the unavailable duality gap.",
+      "remediation": "SOLVER_TOL is 1e-14; ACCEPT_TOL remains 1e-7."
+    },
+    {
+      "id": "VR-19",
+      "title": "The initial holding was unpinned",
+      "category": "implementation",
+      "severity": "low",
+      "status": "closed",
+      "finding_ref": "F18",
+      "evidence": [
+        "docs/decision_log.md",
+        "docs/model_and_method_spec.md",
+        "src/robustfolio/backtest.py"
+      ],
+      "residual_risk": "None; the flat start and entry cost are specified.",
+      "remediation": "The first rebalance starts from w- = 0 and pays the entry cost."
+    },
+    {
+      "id": "VR-20",
+      "title": "The country sample is an external replication, not confirmatory",
+      "category": "evaluation",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "F39",
+      "evidence": [
+        "notes/audit_2026-11-08.md",
+        "docs/published-run-lagged/country-sample/README.md",
+        "docs/published-run-lagged/country-sample/outcomes.csv",
+        "docs/published-run-lagged/country-sample/decisions.csv"
+      ],
+      "residual_risk": "Both treatments are below the selected baseline in the second sample; this is consistent with no established advantage, not evidence that the first sample's estimate was zero. Comparator instability replicated; the B1-B2 margin interval includes zero.",
+      "remediation": "The label and public claims were corrected; the result is reported regardless of direction."
+    },
+    {
+      "id": "VR-21",
+      "title": "Independent validation is not recorded",
+      "category": "governance",
+      "severity": "high",
+      "status": "open",
+      "finding_ref": "Independent review request, 2026-11-29",
+      "evidence": [
+        "notes/external_review_request_2026-11-29.md",
+        "docs/model_risk/validation_plan.md",
+        "docs/model_risk/validation_report.md"
+      ],
+      "residual_risk": "The validation is a self-validation. Independence is the second line of defence and cannot be inferred from authorship.",
+      "remediation": "Commission an independent reviewer; record reviewer, scope, commands, holds/does not hold/cannot determine, and objections."
+    },
+    {
+      "id": "VR-22",
+      "title": "No production monitoring has been exercised",
+      "category": "governance",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "Pre-deployment monitoring specification",
+      "evidence": [
+        "docs/model_risk/monitoring_plan.md",
+        "docs/model_risk/validation_report.md",
+        "docs/risk_register_and_premortem.md"
+      ],
+      "residual_risk": "The monitoring plan is specified but not exercised. The model is not deployed, so there is no live signal.",
+      "remediation": "Run the plan in a shadow period before any deployment; calibrate thresholds on out-of-sample data."
+    },
+    {
+      "id": "VR-23",
+      "title": "Third-party data cannot be redistributed, so exact reproduction is not offered",
+      "category": "data",
+      "severity": "high",
+      "status": "accepted",
+      "finding_ref": "DEC-20261106-042",
+      "evidence": [
+        "docs/data_licenses.md",
+        "docs/open_source_and_license_policy.md",
+        "README.md"
+      ],
+      "residual_risk": "A third party needs independently licensed data. Decisions can be compared exactly only when an archive is supplied; the committed tables remain inspectable.",
+      "remediation": "Publish code, tables, digests, and the verifier; state the degradation rather than offering a download."
+    },
+    {
+      "id": "VR-24",
+      "title": "The first sample is not survivorship-free",
+      "category": "data",
+      "severity": "high",
+      "status": "accepted",
+      "finding_ref": "README limitations",
+      "evidence": [
+        "README.md",
+        "tests/test_leakage_suite.py",
+        "docs/risk_register_and_premortem.md"
+      ],
+      "residual_risk": "The universe is current-listed; the in-sample survivorship test is vacuous because no candidate delisted. The country sample has the same limitation.",
+      "remediation": "Disclose the limitation. A production dataset must include delisted instruments and a survivorship-free universe."
+    },
+    {
+      "id": "VR-25",
+      "title": "The public solve count overstated the number of optimiser solves",
+      "category": "reproducibility",
+      "severity": "low",
+      "status": "closed",
+      "finding_ref": "F36",
+      "evidence": [
+        "docs/decision_log.md",
+        "README.md",
+        "scripts/certify_engine.py"
+      ],
+      "residual_risk": "None after correction; the decomposition is 1,176 method-rebalances, 1,008 optimizer constructions, and 840 convex QP solves.",
+      "remediation": "The public artefacts and certificate report the decomposition."
+    },
+    {
+      "id": "VR-26",
+      "title": "A historical decision-log sentence treats an exploratory verdict as evidence of absence",
+      "category": "evaluation",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F6; DEC-20261017-031 erratum",
+      "evidence": [
+        "docs/REDTEAM_2026-11-22.md",
+        "docs/decision_log.md",
+        "docs/results_reporting_and_claims_policy.md"
+      ],
+      "residual_risk": "The historical entry remains in the append-only log; the erratum controls the interpretation. The paper now reports the interval as a descriptive bound, not an exclusion.",
+      "remediation": "The 2026-12-08 erratum and the paper's limitations replace the absence claim with a descriptive-bound claim."
+    },
+    {
+      "id": "VR-27",
+      "title": "The calibration pass band is too wide to detect miscalibration",
+      "category": "model",
+      "severity": "medium",
+      "status": "open",
+      "finding_ref": "F14",
+      "evidence": [
+        "docs/REDTEAM_2026-11-22.md",
+        "docs/evaluation_protocol.md",
+        "docs/model_risk/validation_report.md"
+      ],
+      "residual_risk": "Observed 90% coverage of 81.5-87.0% passes an 80-100% band by construction; the band is not a calibrated null and the interval is under-covering relative to 90%.",
+      "remediation": "Report a binomial confidence interval and a test against 90% coverage; state that the 80-100% band has little power. Do not cite the band alone as evidence of calibration."
+    },
+    {
+      "id": "VR-28",
+      "title": "The delisting terminal-return path is claimed but not implemented",
+      "category": "data",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "F11",
+      "evidence": [
+        "docs/REDTEAM_2026-11-22.md",
+        "docs/model_and_method_spec.md",
+        "src/robustfolio/data.py"
+      ],
+      "residual_risk": "No confirmed candidate delists in-sample, so the MVP result is unaffected; a future universe with a delisting would silently mis-price the exit.",
+      "remediation": "Implement a terminal-return case and a synthetic fixture, or restrict the claim to universes with no delistings and record the limitation."
+    },
+    {
+      "id": "VR-29",
+      "title": "The country sample uses the pre-correction eligibility convention",
+      "category": "data",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "F40 follow-up",
+      "evidence": [
+        "scripts/run_country_sample.py",
+        "docs/published-run-lagged/country-sample/README.md",
+        "README.md"
+      ],
+      "residual_risk": "The one-month filter look-ahead would flatter treatments, so the negative replication is conservative; a lag-1 diagnostic keeps B1 best and both treatments below it, but the committed tables are the original run.",
+      "remediation": "Disclose the convention; re-run the country sample on the corrected convention before any production use."
+    },
+    {
+      "id": "VR-30",
+      "title": "Monthly total returns approximate ex-date dividend reinvestment",
+      "category": "data",
+      "severity": "medium",
+      "status": "accepted",
+      "finding_ref": "Data-layer audit",
+      "evidence": [
+        "src/robustfolio/data.py",
+        "docs/model_and_method_spec.md",
+        "docs/model_risk/validation_report.md"
+      ],
+      "residual_risk": "The monthly formula adds the month's dividends at month-end rather than compounding them from the ex-date. On the frozen snapshot the maximum monthly difference from exact daily compounding is about 0.32%, mean about 0.004%; the correction did not change a verdict, but the implementation is not exactly the ex-date rule the spec states.",
+      "remediation": "Implement daily total returns with ex-date dividend reinvestment and compound to month-end; regenerate the run or state the approximation and its measured bound."
+    },
+    {
+      "id": "VR-31",
+      "title": "The cap sweep was generated from the pre-correction run",
+      "category": "reproducibility",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F40 follow-up",
+      "evidence": [
+        "scripts/cap_sweep.py",
+        "docs/published-run-lagged/cap_sweep.json",
+        "paper/paper.typ"
+      ],
+      "residual_risk": "None after regeneration; the 0.30 arm now reproduces the corrected B3/M1/M2 net Sharpes, and the 40%/uncapped deltas are 0.011/0.139.",
+      "remediation": "Pin the corrected run, pass eligibility lag 1, and regenerate the table and paper."
+    },
+    {
+      "id": "VR-32",
+      "title": "The verifier did not compare the published confidence intervals",
+      "category": "reproducibility",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F40 follow-up",
+      "evidence": [
+        "scripts/verify_release.py",
+        "docs/published-run-lagged/outcomes.csv",
+        "docs/published-run-lagged/README.md"
+      ],
+      "residual_risk": "None after correction; the verifier now compares 46 columns including the bootstrap intervals and reports EXACT.",
+      "remediation": "Enable the bootstrap in the verifier and compare every published column."
+    },
+    {
+      "id": "VR-33",
+      "title": "The certificate defaulted to the pre-correction eligibility path",
+      "category": "implementation",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "F40 follow-up",
+      "evidence": [
+        "scripts/certify_engine.py",
+        "src/robustfolio/backtest.py",
+        "README.md"
+      ],
+      "residual_risk": "None after correction; the certificate now defaults to lag 1 and records the choice. Worst corrected residual is 1.487e-11 against 1e-7.",
+      "remediation": "Add the eligibility-lag option and default to the corrected published run."
+    },
+    {
+      "id": "VR-34",
+      "title": "The country cross-section description double-counted two markets",
+      "category": "data",
+      "severity": "low",
+      "status": "closed",
+      "finding_ref": "F39; 2026-12-08 erratum",
+      "evidence": [
+        "paper/paper.typ",
+        "README.md",
+        "docs/decision_log.md"
+      ],
+      "residual_risk": "None after correction; the list is 14 developed markets including Hong Kong and Singapore, plus Mexico, Malaysia, Korea and Taiwan (18 total).",
+      "remediation": "Correct the paper, README, and decision-log summary."
+    },
+    {
+      "id": "VR-35",
+      "title": "The runtime environment was not locked",
+      "category": "reproducibility",
+      "severity": "medium",
+      "status": "closed",
+      "finding_ref": "Dependency audit",
+      "evidence": [
+        "pyproject.toml",
+        "requirements.txt",
+        "requirements.lock",
+        "README.md"
+      ],
+      "residual_risk": "`requirements.lock` records the published environment, but the verifier does not enforce version equality; the 1e-9 bound remains conditional on the recorded environment.",
+      "remediation": "The lockfile is committed and the README states the assumption; a future verifier should compare the manifest's versions to the lockfile."
+    },
+    {
+      "id": "VR-36",
+      "title": "The corrected eligibility convention was opt-in by default",
+      "category": "data",
+      "severity": "high",
+      "status": "closed",
+      "finding_ref": "F40 follow-up",
+      "evidence": [
+        "src/robustfolio/backtest.py",
+        "scripts/run_experiment.py",
+        "scripts/verify_release.py",
+        "tests/test_backtest.py"
+      ],
+      "residual_risk": "None for the corrected default; the country tables remain on the original convention and are disclosed as VR-29.",
+      "remediation": "Default to lag 1, warn on explicit lag 0, add a harness-level forwarding test, and document the historical override."
+    }
+  ],
+  "evidence": [
+    "README.md",
+    "docs/decision_log.md",
+    "docs/decision_reliability.md",
+    "docs/evaluation_protocol.md",
+    "docs/model_and_method_spec.md",
+    "docs/results_reporting_and_claims_policy.md",
+    "docs/risk_register_and_premortem.md",
+    "docs/model_risk/README.md",
+    "docs/model_risk/model_inventory.md",
+    "docs/model_risk/validation_plan.md",
+    "docs/model_risk/validation_report.md",
+    "docs/model_risk/monitoring_plan.md",
+    "docs/model_risk/regulatory_mapping.md",
+    "docs/model_risk/model_risk_register.json",
+    "docs/published-run-lagged/outcomes.csv",
+    "docs/published-run-lagged/decisions.csv",
+    "docs/published-run-lagged/calibration.csv",
+    "docs/published-run-lagged/design.csv",
+    "docs/published-run-lagged/gate_operating_characteristics.md",
+    "docs/REDTEAM_2026-12-08.md",
+    "docs/published-run-lagged/comparator_sensitivity.md",
+    "docs/published-run-lagged/country-sample/outcomes.csv",
+    "docs/published-run-lagged/country-sample/decisions.csv",
+    "src/robustfolio/backtest.py",
+    "src/robustfolio/optimize.py",
+    "src/robustfolio/report.py",
+    "src/robustfolio/stats.py",
+    "scripts/certify_engine.py",
+    "scripts/gate_operating_characteristics.py",
+    "scripts/comparator_sensitivity.py",
+    "scripts/verify_release.py",
+    "tests/test_decision_reliability.py",
+    "tests/test_leakage_suite.py",
+    "tests/test_release_verification.py",
+    "notes/paired_inference_2026-11-04.md",
+    "notes/audit_2026-11-08.md",
+    "notes/external_review_request_2026-11-29.md"
+  ]
+}

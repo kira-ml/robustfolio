@@ -1,5 +1,17 @@
 # Paired inference — a correction to the reading, not to the verdict
 
+> **Correction 2026-12-08 (F40).** The 2026-11-29 correction below is itself
+> wrong on the operating characteristic. It replaced the registered
+> fixed-benchmark level test with a **paired-benchmark** PSR (the baseline Sharpe
+> was resampled on every draw), so its `0/4,000` and `0.57` figures are
+> withdrawn. With the benchmark fixed at the observed `B3` Sharpe, the corrected
+> paired simulation gives **332/4,000** full-rule successes (**8.3%**) at 0.20,
+> a **PSR pass rate of 17.7%**, and an **80%-power target of 0.75**. The
+> analytic independence approximation is about **15%**; the note's separate
+> simulation is **24%**. The qualitative conclusion — the registered gate is far
+> below 80% power at its own bar — survives. See
+> [`../docs/REDTEAM_2026-12-08.md`](../docs/REDTEAM_2026-12-08.md).
+
 **Version:** 1.0
 **Status:** **Exploratory.** Same data, post-hoc reading. Not a confirmatory test, not a protocol amendment.
 **Created:** 2026-11-04
@@ -66,8 +78,9 @@ Reading the rows:
   below 0.20. The three-way equivalence column therefore says
   `NOT_MATERIAL`: a materially large advantage is ruled out at the 5% one-sided
   level. This is stronger than a failure to reject.
-- **`M1` is a genuine zero.** The interval is centred on zero, and
-  `P(delta > 0.20) = 0.000`.
+- **`M1` is not a precise zero.** The point estimate is essentially zero, but the
+  interval [−0.096, +0.081] is consistent with a small effect; the supported
+  statement is "no material advantage established", not "no effect".
 
 The paired interval is roughly **twelve times narrower** than the interval on
 either level. That is the whole value of pairing two almost-identical portfolios.

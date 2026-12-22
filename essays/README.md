@@ -8,10 +8,19 @@ every claim in them can be checked against the repository that made it.
 | 1 | [`flagship.md`](flagship.md) — *I tried to break my own result before I published it* | General technical | ~2,800 words |
 | 2 | [`cut-quant.md`](cut-quant.md) — *A pre-registered null on robust portfolio construction* | Quant research / systematic investing | ~1,100 words |
 | 3 | [`cut-ml-ds.md`](cut-ml-ds.md) — *Four defences against fooling yourself* | ML / data science engineering | ~1,600 words |
-| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) - *The decision behind the ranking* | Research / systematic investing | 16 pages |
+| 4 | [`robustfolio-working-paper.pdf`](robustfolio-working-paper.pdf) - *The decision behind the ranking* | Research / model risk / systematic investing | 18 pages |
 | 5 | [`robustfolio-carousel.pdf`](robustfolio-carousel.pdf) — *My own test rejected my best method. It couldn't see a win that size.* | LinkedIn / general technical | 8 slides |
 | 6 | [`robustfolio-research-brief.pdf`](robustfolio-research-brief.pdf) — *What a backtest can prove* | Recruiters / research leads / collaborators | 2 pages |
 | 7 | [`two-nulls-one-evaluation-problem.md`](two-nulls-one-evaluation-problem.md) — *Two nulls, one evaluation problem* | General technical / research | ~1,450 words |
+| 8 | [`robustfolio-research-card.png`](robustfolio-research-card.png) — *The decision behind the ranking* | Visual summary / social card | 2400×3000 PNG |
+
+**The model-risk validation dossier.** [`../docs/model_risk/README.md`](../docs/model_risk/README.md) — the
+validation layer for `MR-001`: inventory and Tier 2 tiering, retrospective plan, full validation report,
+generated findings register, pre-deployment monitoring plan, regulatory alignment map, and a SHA-256
+evidence manifest. The rating is **conditionally validated for research use; not approved for production**.
+It interprets the evidence in these essays; it does not replace the empirical result or upgrade its
+evidence tier. The generated summary is
+[`validation_summary.md`](../docs/model_risk/validation_summary.md).
 
 **The research brief.** [`robustfolio-research-brief.pdf`](robustfolio-research-brief.pdf) — *What a backtest can
 prove*: two pages for a recruiter, a research lead, or a collaborator. It states the thesis, the three
@@ -59,12 +68,21 @@ from `docs/published-run-lagged/`, and `paper/paper.typ` interpolates from it �
 own. [`tests/test_paper.py`](../tests/test_paper.py) rebuilds the PDF and fails if a table value is missing
 from the rendered text, if a measurement appears in the source, or if a claim the policy prohibits appears
 anywhere in the document. The title names the paper's object: the decision procedure that turns a
-performance ranking into a verdict, not the ranking itself. The paper
+performance ranking into a verdict, not the ranking itself. It is also a model-risk validation:
+the paper inventories the model, states the use restriction, measures the rule's operating
+characteristics, and separates implementation correctness from decision reliability. The paper
 also reports the post-hoc cap sweep: it does not rescue shrinkage, and the mean treatment's
 cap-conditional advantage remains below the bar. The country-ETF sample is the external-validity
 test: the best baseline is 1/N, both treatments underperform it, and the treatment advantage does
 not replicate. Its values are generated into `paper/generated/country.typ` from
-`docs/published-run/country-sample/`; the prose types none of them.
+`docs/published-run-lagged/country-sample/`; the prose types none of them.
+
+**The research card.** [`robustfolio-research-card.png`](robustfolio-research-card.png) is a static
+single-image summary of the project: the seven-method ranking, the eight-gate table, the corrected
+operating characteristic (332 of 4,000 full-rule successes at the 0.20 bar; 80% power needs 0.75),
+the validation rating, and the evidence trail (18-page paper, 36 validation findings, 46 reproduced
+columns, 10 red-team findings). It is a static asset, not built by `build_paper.py`; its figures
+are the published ones in `docs/published-run-lagged/` and `docs/model_risk/`.
 
 ## What every piece is subject to
 
@@ -94,7 +112,7 @@ distributed**: the Yahoo and FRED terms do not permit redistribution. A reader w
 the archive can run the command that tests it:
 
 ```bash
-python scripts/verify_release.py --archive <path to your snapshot archive> --run docs/published-run
+python scripts/verify_release.py --archive <path to your snapshot archive> --run docs/published-run --eligibility-lag 0
 ```
 
 It compares every **decision-bearing** quantity exactly — method set, rebalances, folds, headline cost

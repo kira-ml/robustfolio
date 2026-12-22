@@ -1,5 +1,16 @@
 # Published run — `outcomes.csv`, `decisions.csv`, and the exploratory corrections
 
+> **Correction 2026-12-08 (F40).** The operating-characteristic audit was
+> regenerated with the PSR benchmark fixed at the observed baseline Sharpe, as
+> the protocol registers. The earlier **0/4,000** / **0.57** result used a
+> resampled benchmark and is withdrawn. The corrected paired simulation gives
+> **332/4,000** full-rule successes (**8.3%**) at 0.20, a PSR pass rate of
+> **17.7%**, and an 80%-power target gap of **0.75**. The cap sweep was
+> regenerated on the corrected eligibility convention; the verifier now compares
+> all **46** published columns, including the bootstrap intervals. The
+> `calibration.csv` and `design.csv` tables are now committed beside the other
+> published tables.
+
 > **Primary corrected run (2026-11-29).** These tables are the corrected
 > eligibility run `results/eligibility-lagged-2026-11-28/` (membership at `t`,
 > filters at `t−1`), copied here so the paper builds from the corrected run. The
@@ -9,15 +20,17 @@
 > the comparator-sensitivity table, and the operating-characteristic simulation
 > all read this directory.
 
-**Version:** 1.7
+**Version:** 1.8
 **Status:** Frozen
 **Created:** 2026-10-18
-**Last Updated:** 2026-11-29
+**Last Updated:** 2026-12-08
 
 These are the **published tables** from the first end-to-end run of the reporting layer,
 `EXP-X-20261017-003`, computed from the frozen snapshot
-`yahoo-usetf-2007-01-01_2026-09-30-2026-10-17-2ad06139`: the seven methods' `outcomes.csv`, and the
-`decisions.csv` table that states what the §6.1–§6.4 rules *concluded* from it.
+`yahoo-usetf-2007-01-01_2026-09-30-2026-10-17-2ad06139`: the seven methods' `outcomes.csv`, the
+`decisions.csv` table that states what the §6.1–§6.4 rules *concluded* from it, and the
+`calibration.csv` / `design.csv` diagnostics that make the calibration and detectability claims
+inspectable.
 
 They are committed, in full, so that the verifier can be a *comparison* rather than a one-off.
 `scripts/verify_release.py` compares freshly computed tables against these reference tables. Without
@@ -127,14 +140,17 @@ run, produced by `scripts/paired_inference.py --run <run>` and copied here so th
 are reproducible without a local run directory. They are not a frozen table and they do not change
 `decisions.csv` or the `verdict`:
 
-- the registered §6.1 PSR gate is a **level** test; it needs about 0.48 observed and has an 80%-power
-  MDE of about 0.72 under an independence approximation. Under the paired design actually run, the
-  operating-characteristic simulation puts its power at 0.20 at essentially zero and its 80%-power
-  target gap near 0.57; see `gate_operating_characteristics.md`;
+- the registered §6.1 PSR gate is a **level** test against the observed baseline Sharpe, fixed at
+  0.7896; it needs about 0.48 observed. Its analytic independence approximation has an 80%-power MDE
+  of about 0.72 and 15% power at 0.20; a separate simulation gave 24%. The fixed-benchmark paired
+  simulation gives 332/4,000 full-rule successes (8.3%), a PSR pass rate of 17.7%, and an 80%-power
+  target gap of 0.75; see `gate_operating_characteristics.md`. The earlier 0/4,000 and 0.57 figures
+  used a resampled benchmark and are withdrawn (F40);
 - the paired stationary bootstrap gives `M2` **+0.064 [−0.012, +0.147]**, `P(Δ>0) = 0.916`. The
   interval's upper bound is below 0.20; because the run is exploratory this is a descriptive bound,
   not a confirmatory exclusion of a material advantage;
-- `M1` is −0.003 [−0.096, +0.081], a genuine zero;
+- `M1` is −0.003 [−0.096, +0.081], consistent with zero and with effects up to about 0.08; it is not
+  a precise zero;
 - the DSR at `N = 7` is 0.039 for `M2` and 0.061 for `M1`, so the "both pass the DSR" sentence is
   robust for `M2` and fragile for `M1` once the method count is not collapsed to one.
 
@@ -145,16 +161,17 @@ values. The full argument is in [`notes/paired_inference_2026-11-04.md`](../../n
 ## The cap-sweep diagnostic (2026-11-04)
 
 `cap_sweep.csv` and `cap_sweep.json` are the exploratory mechanism test from
-`scripts/cap_sweep.py`: `B1`, `B2`, `B3`, `B4`, `M1` and `M2` at `w_max` in {0.20, 0.30, 0.40,
-1.00}, and `B5` only where its turnover epigraph passes the frozen 1e-7 KKT certificate. The
-0.30 arm reproduces the published B3/M1/M2 net Sharpes exactly.
+`scripts/cap_sweep.py`, regenerated on the corrected eligibility convention: `B1`, `B2`,
+`B3`, `B4`, `M1` and `M2` at `w_max` in {0.20, 0.30, 0.40, 1.00}, and `B5` only where its
+turnover epigraph passes the frozen 1e-7 KKT certificate. The 0.30 arm reproduces the
+published B3/M1/M2 net Sharpes exactly.
 
 The result is deliberately not a rescue of the frozen verdict:
 
-- **shrinkage is not rescued by the cap.** `M1 − B3` is −0.004 at 0.30 and −0.003 at 1.00;
-  every paired interval includes zero;
-- **the cap did bind `M2`.** `M2 − B3` grows from +0.064 at 0.30 to +0.138 at 1.00, and the
-  1.00 interval excludes zero, but 0.138 is still below the 0.20 materiality bar;
+- **shrinkage is not rescued by the cap.** `M1 − B3` is −0.003 at 0.30, +0.011 at 0.40, and
+  −0.003 at 1.00; every paired interval includes zero;
+- **the cap did bind `M2`.** `M2 − B3` grows from +0.064 at 0.30 to +0.139 at 1.00, and the
+  1.00 interval excludes zero, but 0.139 is still below the 0.20 materiality bar;
 - `B5` at 0.40 and 1.00 fails the certificate (residuals 2.571e-7 and 1.226e-6) and is
   reported **incomplete**, not imputed or tolerated.
 

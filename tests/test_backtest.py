@@ -23,7 +23,9 @@ ASSETS = ["A", "B", "C", "D", "E"]
 START = pd.Timestamp("2007-01-31")
 
 
-def synthetic_returns(n_months: int = 80, columns=ASSETS, seed: int = 0) -> pd.DataFrame:
+def synthetic_returns(
+    n_months: int = 80, columns=ASSETS, seed: int = 0
+) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     index = pd.date_range(START, periods=n_months, freq="ME")
     values = rng.normal(scale=0.03, size=(n_months, len(columns)))
@@ -42,6 +44,7 @@ def window(index, first: int, last: int):
 # §6.1 the loop's shape
 # --------------------------------------------------------------------------- #
 
+
 def test_rebalance_months_are_contiguous_and_within_the_requested_window():
     returns = synthetic_returns()
     start, end = window(returns.index, 60, 79)
@@ -57,7 +60,9 @@ def test_a_window_with_too_little_history_is_refused():
     returns = synthetic_returns(n_months=80)
     start = returns.index[30]  # only 30 prior months
     with pytest.raises(ValueError, match="prior months"):
-        run_harness(returns, all_eligible, method="B1", start=start, end=returns.index[79])
+        run_harness(
+            returns, all_eligible, method="B1", start=start, end=returns.index[79]
+        )
 
 
 def test_an_empty_eligible_universe_is_refused():
@@ -71,12 +76,15 @@ def test_an_eligible_asset_outside_the_return_frame_is_refused():
     returns = synthetic_returns()
     start, end = window(returns.index, 60, 70)
     with pytest.raises(ValueError, match="absent from the return frame"):
-        run_harness(returns, lambda t: ASSETS + ["ZZZ"], method="B1", start=start, end=end)
+        run_harness(
+            returns, lambda t: ASSETS + ["ZZZ"], method="B1", start=start, end=end
+        )
 
 
 # --------------------------------------------------------------------------- #
 # §6.1 folds
 # --------------------------------------------------------------------------- #
+
 
 def test_folds_are_non_overlapping_blocks_of_twelve():
     returns = synthetic_returns(n_months=108)
@@ -109,6 +117,7 @@ def test_fold_returns_compound_the_net_return_within_each_fold():
 # --------------------------------------------------------------------------- #
 # §6.3 drift
 # --------------------------------------------------------------------------- #
+
 
 def test_drift_matches_the_formula():
     weights = pd.Series([0.5, 0.3, 0.2], index=["x", "y", "z"])
@@ -143,6 +152,7 @@ def test_drift_refuses_a_collapsed_denominator():
 # §6.4 turnover, cost and gross return -- against the definitions, not the code
 # --------------------------------------------------------------------------- #
 
+
 def test_first_rebalance_starts_flat_and_pays_a_full_entry():
     """Finding F18 / DEC-20261017-029: w^- = 0, so the entry trade is 100%."""
     returns = synthetic_returns()
@@ -176,7 +186,9 @@ def test_net_return_is_gross_minus_the_turnover_cost():
     net = result.net_returns(10.0)
     expected = result.gross_returns - 0.001 * result.turnover
     assert np.allclose(net.to_numpy(), expected.to_numpy())
-    assert np.allclose(result.net_returns(0.0).to_numpy(), result.gross_returns.to_numpy())
+    assert np.allclose(
+        result.net_returns(0.0).to_numpy(), result.gross_returns.to_numpy()
+    )
 
 
 def test_the_cost_level_cannot_reach_the_weights():
@@ -204,6 +216,7 @@ def test_the_cost_level_cannot_reach_the_weights():
 # §6.3 universe changes
 # --------------------------------------------------------------------------- #
 
+
 def test_a_leaving_asset_is_traded_to_zero_and_that_trade_is_counted():
     returns = synthetic_returns()
     start, end = window(returns.index, 60, 79)
@@ -219,7 +232,9 @@ def test_a_leaving_asset_is_traded_to_zero_and_that_trade_is_counted():
     # so closing it out is charged, and it is charged exactly once
     assert np.isclose(
         float(result.turnover.loc[leaves_at]),
-        float(np.abs(result.weights.loc[leaves_at] - result.drift.loc[leaves_at]).sum()),
+        float(
+            np.abs(result.weights.loc[leaves_at] - result.drift.loc[leaves_at]).sum()
+        ),
     )
     # it stays at zero afterwards and never drifts back
     after = result.weights.index[result.weights.index > leaves_at]
@@ -246,6 +261,7 @@ def test_a_new_entrant_starts_from_zero():
 # --------------------------------------------------------------------------- #
 # The no-lookahead proof (protocol §5.5.4)
 # --------------------------------------------------------------------------- #
+
 
 def test_month_t_weight_uses_no_month_t_return():
     """Perturb one month; that month's weight must not move, the next must.
@@ -275,7 +291,8 @@ def test_month_t_weight_uses_no_month_t_return():
     )
     # and the realised return of month t does move, as it must
     assert not np.isclose(
-        float(baseline.gross_returns.loc[target]), float(after.gross_returns.loc[target])
+        float(baseline.gross_returns.loc[target]),
+        float(after.gross_returns.loc[target]),
     )
 
 
@@ -300,6 +317,7 @@ def test_a_shocked_future_month_cannot_move_an_earlier_weight():
 # Determinism (spec §5.4.8)
 # --------------------------------------------------------------------------- #
 
+
 def test_the_harness_is_deterministic():
     returns = synthetic_returns()
     start, end = window(returns.index, 60, 72)
@@ -314,13 +332,21 @@ def test_the_harness_is_deterministic():
 # Diagnostics the harness must carry for the reporting layer
 # --------------------------------------------------------------------------- #
 
+
 def test_diagnostics_carry_the_certificate_and_the_condition_number():
     returns = synthetic_returns()
     start, end = window(returns.index, 60, 68)
     result = run_harness(returns, all_eligible, method="B3", start=start, end=end)
     assert list(result.diagnostics.index) == list(result.weights.index)
-    for column in ("n_assets", "cond", "residual", "max_violation", "formulation",
-                   "solver_status", "solver_iterations"):
+    for column in (
+        "n_assets",
+        "cond",
+        "residual",
+        "max_violation",
+        "formulation",
+        "solver_status",
+        "solver_iterations",
+    ):
         assert column in result.diagnostics.columns
     assert (result.diagnostics["residual"].astype(float) <= 1e-7).all()
     assert (result.diagnostics["n_assets"] == len(ASSETS)).all()
@@ -360,3 +386,35 @@ def test_every_registered_method_runs_end_to_end():
         assert (weights.to_numpy() >= -1e-9).all(), method
         assert (weights.to_numpy() <= 0.30 + 1e-9).all(), method
         assert result.net_returns(10.0).notna().all(), method
+
+
+def test_run_method_forwards_the_eligibility_lag_and_warns_on_the_default():
+    """The corrected path must reach the harness, not only ``Snapshot.eligible``.
+
+    The 2026-11-28 correction was initially tested by calling
+    ``snapshot.eligible(t, lag_months=1)`` directly. That test could not catch a
+    harness or adapter that forgot to pass the lag. This fake snapshot records
+    what ``run_method`` actually asks for.
+    """
+
+    returns = synthetic_returns(75)
+
+    class FakeSnapshot:
+        def __init__(self):
+            self.calls: list[tuple[pd.Timestamp, int]] = []
+
+        def monthly_total_returns(self):
+            return returns
+
+        def eligible(self, t, lag_months: int = 0):
+            self.calls.append((pd.Timestamp(t), lag_months))
+            return list(returns.columns)
+
+    fake = FakeSnapshot()
+    start, end = window(returns.index, 60, 74)
+    backtest.run_method(fake, "B1", start=start, end=end, eligibility_lag_months=1)
+    assert fake.calls and all(lag == 1 for _, lag in fake.calls)
+
+    with pytest.warns(RuntimeWarning, match="pre-correction"):
+        backtest.run_method(fake, "B1", start=start, end=end, eligibility_lag_months=0)
+    assert any(lag == 0 for _, lag in fake.calls)

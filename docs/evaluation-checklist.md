@@ -1,8 +1,8 @@
 # Evaluation checklist for portfolio backtests
 
-**Version:** 1.1
+**Version:** 1.2
 **Status:** Active — communication artifact, not a contract.
-**Last Updated:** 2026-11-08
+**Last Updated:** 2026-12-08
 **Purpose:** Eight questions to ask before trusting a backtest. Each is paired with
 the failure it catches and with how this project answers it.
 
@@ -28,10 +28,12 @@ first sample, `B1` in the country sample.
 **Why.** A null from an underpowered test is not evidence of absence.
 **Catches.** The level-versus-paired confusion; a significance gate that cannot
 see the materiality bar.
-**Here.** The registered PSR gate needed an observed gap of 0.478. Under an
-independence approximation its 80%-power MDE was 0.72 and its power at 0.20 was
-24%; under the paired design actually run its 80%-power target gap is 0.57 and it
-returns SUCCESS in 0 of 4,000 draws at 0.20. The approximation flattered the gate.
+**Here.** The registered PSR gate needed an observed gap of 0.478. Its analytic
+independence approximation gave an 80%-power MDE of 0.72 and 15% power at 0.20;
+a separate simulation of the registered gate gave 24%. With the benchmark fixed
+at its observed value, the paired simulation needs about 0.75 for 80% power and
+returns 332 full-rule successes in 4,000 draws (8.3%) at 0.20. The earlier
+0/4,000 result used a resampled benchmark and is withdrawn (F40).
 
 ## 4. Is the edge larger than the costs and turnover it requires?
 
@@ -73,3 +75,17 @@ replicate, and that is reported as the result.
 
 If a backtest cannot answer question 3 or question 6, it is not ready to be
 believed, regardless of its Sharpe.
+
+## Model-risk use
+
+These eight questions are the **decision-reliability core** of a model
+validation. A full model-risk review also asks: what is the model's tier and
+use restriction; whether the validation is independent; whether the data are
+point-in-time and survivorship-free; whether the implementation is certified;
+whether the rating is tied to findings; and what monitoring would trigger a
+re-rating.
+
+The worked example is [`model_risk/README.md`](model_risk/README.md): `MR-001`
+is Tier 2, conditionally validated for research use, and **not approved for
+production** because the decision rule has no power at its own bar, the
+comparator is unstable, and no independent validation is recorded.

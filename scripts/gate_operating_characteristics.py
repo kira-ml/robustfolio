@@ -205,6 +205,11 @@ def simulate(
     candidate_turnover = float(outcomes.loc[candidate, "turnover_annualized"]) / 12.0
     baseline_turnover = float(outcomes.loc[baseline, "turnover_annualized"]) / 12.0
     headline_bps = int(outcomes["headline_cost_bps"].iloc[0])
+    # The registered PSR gate is a *level* test against the observed baseline
+    # Sharpe, a fixed scalar. It is not a paired-benchmark test against the
+    # baseline draw. Resampling the benchmark would change the null distribution
+    # and would no longer simulate the rule the protocol registered.
+    baseline_sr_observed = float(outcomes.loc[baseline, "net_sharpe"])
 
     # The registered family size is one, so DSR is PSR against zero exactly.
     # Kept as a named flag rather than silently assuming it in the loop.
@@ -237,7 +242,7 @@ def simulate(
 
             psr = stats.psr(
                 pd.Series(cand),
-                stats.annualized_to_per_period(base_sr),
+                stats.annualized_to_per_period(baseline_sr_observed),
             )
             pass_psr = bool(np.isfinite(psr) and psr > PSR_MIN)
             # N = 1: DSR is PSR evaluated at zero (spec §7.10 convention).
@@ -416,18 +421,21 @@ def render_markdown(payload: dict) -> str:
     lines.append("")
 
     independent = payload.get("independent_case", {})
-    independent_power = independent.get("psr_power_at_bar")
-    if bar is not None and independent_power is not None:
+    analytic_power = independent.get("psr_power_at_bar_analytic")
+    simulated_power = independent.get("psr_power_at_bar_simulated")
+    if bar is not None:
         lines += [
-            "The original power audit used an independence approximation: it "
-            "treated the candidate's Sharpe as if it varied independently around a "
-            "fixed baseline. The pair actually run is almost the same portfolio, "
-            "so the *difference* is much less noisy than either level. That makes "
-            "the level PSR gate conservative under the pair: the same observed gap "
-            "is far less likely to cross 0.95, and the gate's power at 0.20 is "
-            f"lower than the independence approximation suggested, not higher. The "
-            f"independence-case number is {independent_power:.3f} at 0.20; the "
-            f"paired simulation is {bar['psr_pass']:.3f}.",
+            "The registered PSR gate is a **level** test against the observed "
+            f"baseline Sharpe, fixed at {payload['psr_benchmark']:.4f} in every "
+            "draw. The simulation preserves the paired return structure, but the "
+            "benchmark is not resampled. The original note reported an analytic "
+            f"independence approximation of {analytic_power:.3f} and a separate "
+            f"simulated registered-gate power of {simulated_power:.3f} at 0.20; "
+            f"this paired simulation gives {bar['psr_pass']:.3f}. All three are far "
+            "below 80%. An earlier version of this artefact used the resampled "
+            "baseline Sharpe as the benchmark; that simulated a paired-benchmark "
+            "PSR, not the registered level test, and its 0/4,000 result is "
+            "withdrawn.",
             "",
         ]
 
@@ -476,7 +484,10 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = args.out or args.run
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    targets = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6)
+    # 0.7 and 0.8 are needed because the registered fixed-benchmark gate needs
+    # roughly 0.75 for 80% power; a grid ending at 0.6 would report the MDE as
+    # undefined and invite the wrong inference that the curve never reaches 80%.
+    targets = (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
     results = simulate(
         returns,
         outcomes,
@@ -493,7 +504,8 @@ def main(argv: list[str] | None = None) -> int:
         paired = json.loads(paired_path.read_text(encoding="utf-8"))
         row = paired.get("methods", {}).get(args.candidate, {})
         independent = {
-            "psr_power_at_bar": row.get("psr_power_at_bar_simulated"),
+            "psr_power_at_bar_analytic": row.get("psr_power_at_bar"),
+            "psr_power_at_bar_simulated": row.get("psr_power_at_bar_simulated"),
             "psr_mde_80": row.get("psr_mde_80"),
         }
 
@@ -509,6 +521,8 @@ def main(argv: list[str] | None = None) -> int:
         "seed": int(args.seed),
         "mean_block": float(BOOTSTRAP_BLOCK_MEAN),
         "bar": float(MATERIALITY_SHARPE_GAP),
+        "psr_benchmark": float(outcomes.loc[args.baseline, "net_sharpe"]),
+        "psr_benchmark_kind": "observed baseline net Sharpe, fixed across draws",
         "fixed_gates": ["turnover", "drawdown"],
         "targets": [row.as_dict() for row in results],
         "mde80": _mde80(results),

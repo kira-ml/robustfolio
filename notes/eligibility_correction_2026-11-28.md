@@ -1,5 +1,12 @@
 # Eligibility Correction — 2026-11-28
 
+> **Correction 2026-12-08.** `run_method`, `run_experiment`, and `verify_release`
+> now default to `eligibility_lag_months=1` (the corrected published run). Pass
+> `0` explicitly to reproduce the historical pre-correction record. The
+> `run_country_sample.py` default remains `0` because the committed 2026-11-05
+> tables use that convention; pass `1` for the corrected diagnostic. See
+> [`../docs/REDTEAM_2026-12-08.md`](../docs/REDTEAM_2026-12-08.md).
+
 > **Update 2026-11-29.** The paper now builds from `docs/published-run-lagged/`, the
 > corrected run. The statements below about "the paper still cites the uncorrected
 > run" describe the state on 2026-11-28; they are superseded. The pre-correction

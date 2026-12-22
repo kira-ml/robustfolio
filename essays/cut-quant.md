@@ -57,7 +57,9 @@ if it were statistically clean. The **paired** comparison is powered to separate
 between strategies correlated at ρ ≈ 0.985; it gives `M2` +0.064 [−0.012, +0.147] and `M1` −0.003
 [−0.096, +0.081]. `M2` is plausibly a little better, but the interval includes zero and both are far
 below 0.20. The effect is **small**, not absent — and the registered level test is much less
-powerful: under the paired design it returns SUCCESS in 0 of 4,000 draws at the 0.20 bar.
+powerful: with the benchmark fixed at the observed `B3` Sharpe, the full rule returns SUCCESS in
+332 of 4,000 draws (8.3%) at the 0.20 bar and needs about 0.75 for 80% power. An earlier
+0/4,000 result used a resampled benchmark and is withdrawn (F40).
 
 ## Why the benchmark and the gate, not the correction, are the binding constraints
 

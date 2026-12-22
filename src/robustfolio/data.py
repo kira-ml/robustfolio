@@ -24,8 +24,10 @@ Corporate-action conventions (protocol §5.4.5)
   **not** back-adjusted for dividends ("do not adjust price retroactively for
   return calculation"). A dividend is quoted in the price basis of its ex-date,
   so it is divided by the product of split ratios strictly after that ex-date.
-* **Merger / delisting** — terminates the series. No confirmed candidate delists
-  in-sample (protocol §5.4.5), so this path is implemented but unexercised.
+* **Merger / delisting** — the MVP universe has no confirmed delisting in-sample
+  (protocol §5.4.5), and the terminal-return path is **not implemented**. A future
+  universe with a delisting must add it before it can claim the §5.4.5 rule; see
+  finding F11 / `VR-28` in the model-risk register.
 
 Implementation conventions (flagged, not silently chosen)
 ---------------------------------------------------------
@@ -474,6 +476,12 @@ class Snapshot:
 
         ``r_m = (P_m + D_m) / P_{m-1} - 1`` on the split-adjusted basis, where
         ``D_m`` sums the (split-basis) dividends with ex-date inside month ``m``.
+
+        **Approximation (VR-30).** This adds the month's dividends at month-end
+        rather than compounding them from their ex-date. On the frozen snapshot
+        the difference from exact daily total-return compounding is at most about
+        0.32% in a month and about 0.004% on average; it does not change a verdict,
+        but it is not literally the ex-date rule the spec states.
         """
         key = ("mret", pd.Timestamp(cutoff) if cutoff is not None else None)
         if key in self._cache:

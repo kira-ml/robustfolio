@@ -82,6 +82,12 @@ def summarise(result) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--snapshot", default=DEFAULT_SNAPSHOT)
+    parser.add_argument(
+        "--eligibility-lag",
+        type=int,
+        default=1,
+        help="1 for the corrected published run (default); 0 for the frozen audit record",
+    )
     parser.add_argument("--json", type=Path, default=None)
     args = parser.parse_args()
 
@@ -92,7 +98,13 @@ def main() -> int:
     failures: list[dict] = []
     for method in backtest.METHOD_IDS:
         try:
-            summaries.append(summarise(backtest.run_method(snapshot, method)))
+            summaries.append(
+                summarise(
+                    backtest.run_method(
+                        snapshot, method, eligibility_lag_months=args.eligibility_lag
+                    )
+                )
+            )
         except optimize.SolverFailure as exc:
             failures.append({"method": method, "error": str(exc)})
 
@@ -142,6 +154,10 @@ def main() -> int:
                 )
 
     print(f"snapshot      : {args.snapshot}")
+    print(
+        f"eligibility   : lag {args.eligibility_lag} month(s) "
+        f"({'corrected published run' if args.eligibility_lag else 'frozen audit record'})"
+    )
     print(
         f"acceptance    : residual and violation <= {optimize.ACCEPT_TOL:.0e} (spec 5.6)"
     )
@@ -205,6 +221,7 @@ def main() -> int:
             json.dumps(
                 {
                     "snapshot": args.snapshot,
+                    "eligibility_lag_months": int(args.eligibility_lag),
                     "acceptance_tolerance": optimize.ACCEPT_TOL,
                     "solver_tolerance": optimize.SOLVER_TOL,
                     "elapsed_seconds": elapsed,

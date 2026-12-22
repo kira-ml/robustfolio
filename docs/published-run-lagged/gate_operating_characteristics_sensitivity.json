@@ -4,98 +4,98 @@
     "mean_block": 3.0,
     "seed": 20261017,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.172,
     "gap_pass": 0.514,
     "folds_pass": 1.0,
     "share_pass": 0.998,
-    "success": 0.0
+    "success": 0.092
   },
   {
     "target_gap": 0.2,
     "mean_block": 3.0,
     "seed": 1,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.166,
     "gap_pass": 0.532,
     "folds_pass": 0.998,
     "share_pass": 0.994,
-    "success": 0.0
+    "success": 0.116
   },
   {
     "target_gap": 0.2,
     "mean_block": 3.0,
     "seed": 2,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.14,
     "gap_pass": 0.492,
     "folds_pass": 1.0,
     "share_pass": 0.986,
-    "success": 0.0
+    "success": 0.086
   },
   {
     "target_gap": 0.2,
     "mean_block": 6.0,
     "seed": 20261017,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.182,
     "gap_pass": 0.522,
     "folds_pass": 0.998,
     "share_pass": 0.99,
-    "success": 0.0
+    "success": 0.086
   },
   {
     "target_gap": 0.2,
     "mean_block": 6.0,
     "seed": 1,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.176,
     "gap_pass": 0.514,
     "folds_pass": 1.0,
     "share_pass": 0.982,
-    "success": 0.0
+    "success": 0.082
   },
   {
     "target_gap": 0.2,
     "mean_block": 6.0,
     "seed": 2,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.202,
     "gap_pass": 0.49,
     "folds_pass": 1.0,
     "share_pass": 0.988,
-    "success": 0.0
+    "success": 0.086
   },
   {
     "target_gap": 0.2,
     "mean_block": 12.0,
     "seed": 20261017,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.168,
     "gap_pass": 0.534,
     "folds_pass": 1.0,
     "share_pass": 0.984,
-    "success": 0.0
+    "success": 0.082
   },
   {
     "target_gap": 0.2,
     "mean_block": 12.0,
     "seed": 1,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.156,
     "gap_pass": 0.534,
     "folds_pass": 0.998,
     "share_pass": 0.984,
-    "success": 0.0
+    "success": 0.072
   },
   {
     "target_gap": 0.2,
     "mean_block": 12.0,
     "seed": 2,
     "reps": 500,
-    "psr_pass": 0.0,
+    "psr_pass": 0.178,
     "gap_pass": 0.558,
     "folds_pass": 1.0,
     "share_pass": 0.994,
-    "success": 0.0
+    "success": 0.086
   }
 ]

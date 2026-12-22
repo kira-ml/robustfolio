@@ -77,11 +77,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--eligibility-lag",
         type=int,
-        default=0,
+        default=1,
         metavar="MONTHS",
         help=(
             "lag the eligibility data (history/ADV/price) by MONTHS while "
-            "keeping membership windows at t; 0 preserves the frozen run"
+            "keeping membership windows at t; 1 is the corrected published run, "
+            "0 reproduces the pre-correction audit record"
         ),
     )
     return parser.parse_args(argv)

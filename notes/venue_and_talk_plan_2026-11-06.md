@@ -35,7 +35,7 @@ describe in one sentence.
 | 2 | The question and the decision | 1 min |
 | 3 | The design: seven methods, one component apart | 1 min |
 | 4 | The result: 0.8538, +0.064, 0.20 bar | 2 min |
-| 5 | The flaw: 0.478 observed / 0.72 true / 24% power | 2 min |
+| 5 | The flaw: 0.478 observed / 0.75 true / 8.3% full-rule success at 0.20 (F40) | 2 min |
 | 6 | The correction: paired, +0.064 [−0.011, 0.147], 0.20 excluded | 2 min |
 | 7 | The replication: `B1` wins, the edge does not replicate | 2 min |
 | 8 | The lesson: the comparator, not the correction | 1 min |

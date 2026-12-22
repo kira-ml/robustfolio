@@ -82,12 +82,14 @@
   ],
   [#text(size: 22pt, weight: "bold", fill: accent)[2]], [
     *The gate could not see the bar.* The registered level test required an
-    observed gap of 0.478 to certify a 0.20 effect. Under an independence
-    approximation its 80%-power threshold was 0.72 and its power at 0.20 was
-    about 24%; under the paired design actually run the threshold is 0.57 and
-    the rule returns SUCCESS in 0 of 4,000 simulated draws at 0.20. The paired
-    estimate is +0.064 [−0.012, +0.147]; the interval's upper bound is below
-    0.20, but the run is exploratory, so that is descriptive, not confirmatory.
+    observed gap of 0.478 to certify a 0.20 effect. The original note's analytic
+    approximation gave an 80%-power threshold of 0.72 and 15% power at 0.20; a
+    separate simulation gave 24%. Under the paired design with the observed
+    benchmark fixed, the full rule succeeds in 332 of 4,000 draws at 0.20 and
+    needs about 0.75 for 80% power. The earlier 0/4,000 result used a resampled
+    benchmark and is withdrawn. The paired estimate is +0.064 [−0.012, +0.147];
+    the interval's upper bound is below 0.20, but the run is exploratory, so that
+    is descriptive, not confirmatory.
   ],
   [#text(size: 22pt, weight: "bold", fill: accent)[3]], [
     *The edge did not replicate.* An external country-ETF sample (18 funds,

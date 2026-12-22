@@ -180,9 +180,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--eligibility-lag",
         type=int,
-        default=0,
-        help="eligibility lag in months; 0 for the pre-correction run, "
-        "1 for the corrected published-run-lagged tables",
+        default=1,
+        help="eligibility lag in months; 1 for the corrected published-run-lagged "
+        "tables (default), 0 for the pre-correction run",
     )
     parser.add_argument(
         "--keep",
@@ -414,7 +414,11 @@ def main(argv: list[str] | None = None) -> int:
         }
         kwargs = {
             "rf": snapshot.rf_monthly(),
-            "bootstrap": False,
+            # The published outcomes table carries the 90% bootstrap intervals.
+            # A verifier that recomputes only the point estimates and intersects
+            # the columns silently skips the paper's uncertainty. Enable the
+            # bootstrap so the interval columns are compared too.
+            "bootstrap": True,
             "calibration_window": False,
         }
         if args.headline_bps is not None:
